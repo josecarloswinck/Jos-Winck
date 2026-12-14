@@ -1318,6 +1318,7 @@
           <div id="stageEmpty" class="stage-empty">
             <h2>Palco pronto para tocar</h2>
             <p>Escolha uma música em <strong>Músicas</strong> clicando no nome, em <strong>▶ Tocar</strong> ou em <strong>+ Adicionar</strong>.</p>
+            <div id="stageEmptyDetail" style="display:none; width:100%; max-width:680px;"></div>
             <button id="btnGoToMusicas" class="btn-primary" type="button">Ir para Músicas</button>
           </div>
         </div>
@@ -1443,14 +1444,14 @@
         './pdf.worker.min.js'
       ];
 
-      /** @type {Map<string, { key: string, title: string, category: string, source: 'folder' | 'avulso', mp3Url: string | null, pdfUrl: string | null, pdfFile: File | null, pdfCapacitorPath: string | null, pdfCapacitorDir: string | null, mp3Name: string | null, pdfName: string | null, duration: number | null }>} */
+      /** @type {Map<string, { key: string, title: string, category: string, source: 'folder' | 'avulso', mp3Url: string | null, pdfUrl: string | null, pdfFile: File | null, pdfRelPath: string | null, pdfUri: string | null, pdfCapacitorDir: string | null, pdfProbeFailed: boolean, mp3Name: string | null, pdfName: string | null, duration: number | null }>} */
       const libraryMap = new Map();
       let libraryList = [];
       let searchQuery = '';
       let selectedCategory = 'Todas';
       let savedDirHandle = null;
 
-      /** @type {Array<{ uid: string, key: string, title: string, mp3Url: string | null, pdfFile: File | null, pdfUrl: string | null, pdfCapacitorPath: string | null, pdfCapacitorDir: string | null }>} */
+      /** @type {Array<{ uid: string, key: string, title: string, mp3Url: string | null, pdfFile: File | null, pdfUrl: string | null, pdfRelPath: string | null, pdfUri: string | null, pdfCapacitorDir: string | null, pdfProbeFailed: boolean }>} */
       let filaAtual = [];
       let currentIndex = -1;
       let isAutoLibraryQueue = false;
@@ -1538,6 +1539,7 @@
       const pdfContainer = document.getElementById('pdfContainer');
       const pdfCanvas = document.getElementById('pdfCanvas');
       const stageEmpty = document.getElementById('stageEmpty');
+      const stageEmptyDetail = document.getElementById('stageEmptyDetail');
       const btnGoToMusicas = document.getElementById('btnGoToMusicas');
 
       const countdownOverlay = document.getElementById('countdownOverlay');
@@ -1580,16 +1582,27 @@
         return String(str || '')
           .normalize('NFD')
           .replace(/[\u0300-\u036f]/g, '')
+          .replace(/\s+/g, ' ')
           .toLowerCase()
           .trim();
       }
 
+      function normalizePairBaseName(str) {
+        return String(str || '')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .toLowerCase();
+      }
+
       function getBaseName(filename) {
-        return filename.replace(/\.[^/.]+$/, '').trim();
+        return String(filename || '').trim().replace(/\.[^/.]+$/, '').trim();
       }
 
       function getExtension(filename) {
-        const parts = filename.split('.');
+        const clean = String(filename || '').trim();
+        const parts = clean.split('.');
         return parts.length > 1 ? parts.pop().toLowerCase() : '';
       }
 
@@ -1616,7 +1629,13 @@
       }
 
       function hasCifra(song) {
-        return Boolean(song && (song.pdfFile || song.pdfUrl || song.pdfCapacitorPath));
+        return Boolean(
+          song && (
+            song.pdfFile ||
+            song.pdfUrl ||
+            ((song.pdfRelPath || song.pdfUri) && !song.pdfProbeFailed)
+          )
+        );
       }
 
       function getPairingLabel(song) {
@@ -1760,6 +1779,9 @@
         if (fs && fs.Directory && fs.Directory.ExternalStorage) {
           return fs.Directory.ExternalStorage;
         }
+        if (window.Capacitor && window.Capacitor.Directory && window.Capacitor.Directory.ExternalStorage) {
+          return window.Capacitor.Directory.ExternalStorage;
+        }
         return 'EXTERNAL_STORAGE';
       }
 
@@ -1770,32 +1792,124 @@
         return uri;
       }
 
-      async function readCapacitorPdfBytes(path, directory) {
-        const fsPlugin = getCapacitorFilesystem();
-        if (!fsPlugin) throw new Error('Capacitor Filesystem indisponível');
-        const res = await fsPlugin.readFile({
-          path,
-          directory: directory || getCapacitorExternalStorageDir()
-        });
-        if (!res || res.data == null) throw new Error('Arquivo PDF vazio');
-        if (res.data instanceof Blob) {
-          return new Uint8Array(await res.data.arrayBuffer());
+      async function decodeCapacitorFileDataToUint8Array(result) {
+        if (!result || result.data == null) {
+          throw new Error('result.data vazio ao ler arquivo no Capacitor');
         }
-        if (res.data instanceof ArrayBuffer) {
-          return new Uint8Array(res.data);
+        if (result.data instanceof Blob) {
+          return new Uint8Array(await result.data.arrayBuffer());
         }
-        let base64 = String(res.data).trim();
+        if (result.data instanceof ArrayBuffer) {
+          return new Uint8Array(result.data);
+        }
+        let base64 = String(result.data).trim();
         const commaIdx = base64.indexOf(',');
         if (base64.startsWith('data:') && commaIdx !== -1) {
           base64 = base64.slice(commaIdx + 1);
         }
+        base64 = base64.replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/');
         const binaryString = atob(base64);
         const len = binaryString.length;
-        const bytes = new Uint8Array(len);
+        const uint8Array = new Uint8Array(len);
         for (let i = 0; i < len; i++) {
-          bytes[i] = binaryString.charCodeAt(i);
+          uint8Array[i] = binaryString.charCodeAt(i);
         }
-        return bytes;
+        return uint8Array;
+      }
+
+      function toggleRepertorioAccent(relPath) {
+        if (!relPath) return null;
+        if (/repert(%C3%B3|%c3%b3)/i.test(relPath)) {
+          return relPath.replace(/repert(%C3%B3|%c3%b3)rio/gi, 'Repertorio');
+        }
+        if (/repertório/i.test(relPath)) {
+          return relPath.replace(/repertório/gi, (m) => {
+            if (m === 'Repertório') return 'Repertorio';
+            if (m === 'REPERTÓRIO') return 'REPERTORIO';
+            return 'repertorio';
+          });
+        }
+        if (/repertorio/i.test(relPath)) {
+          return relPath.replace(/repertorio/gi, (m) => {
+            if (m === 'Repertorio') return 'Repertório';
+            if (m === 'REPERTORIO') return 'REPERTÓRIO';
+            return 'repertório';
+          });
+        }
+        return null;
+      }
+
+      async function readCapacitorPdfGuaranteed(pdfRelPath, pdfUri, directory) {
+        const fsPlugin = getCapacitorFilesystem();
+        if (!fsPlugin) throw new Error('Capacitor Filesystem indisponível');
+        const externalDir = directory || getCapacitorExternalStorageDir();
+
+        let resolvedUri = pdfUri;
+        if (!resolvedUri && pdfRelPath && typeof fsPlugin.getUri === 'function') {
+          try {
+            const uriRes = await fsPlugin.getUri({ path: pdfRelPath, directory: externalDir });
+            if (uriRes && uriRes.uri) resolvedUri = uriRes.uri;
+          } catch (e) {}
+        }
+
+        const attempts = [];
+        const seenAttemptKeys = new Set();
+        function addAttempt(pathVal, dirVal, label) {
+          if (!pathVal) return;
+          const k = `${dirVal || '__NO_DIR__'}::${pathVal}`;
+          if (seenAttemptKeys.has(k)) return;
+          seenAttemptKeys.add(k);
+          attempts.push({ path: pathVal, directory: dirVal, label });
+        }
+
+        // 1. Primeiro: caminho relativo completo com Directory.ExternalStorage
+        addAttempt(pdfRelPath, externalDir, `${pdfRelPath} (Directory.ExternalStorage)`);
+
+        // 2. Segundo: mesmo caminho trocando Repertório <-> Repertorio
+        const altAccentRelPath = toggleRepertorioAccent(pdfRelPath);
+        addAttempt(altAccentRelPath, externalDir, `${altAccentRelPath} (Directory.ExternalStorage)`);
+
+        // 3. Terceiro: tentar diretamente via pdfUri sem o parâmetro directory
+        addAttempt(resolvedUri, null, `${resolvedUri} (sem directory)`);
+
+        // 4. Variações extras (.PDF maiúsculo e pdfUri com/sem acento) caso os anteriores falhem
+        const altAccentUri = toggleRepertorioAccent(resolvedUri);
+        addAttempt(altAccentUri, null, `${altAccentUri} (sem directory)`);
+        if (pdfRelPath && /\.pdf$/i.test(pdfRelPath)) {
+          const upperRelPath = pdfRelPath.replace(/\.pdf$/i, '.PDF');
+          addAttempt(upperRelPath, externalDir, `${upperRelPath} (Directory.ExternalStorage)`);
+          const upperAltRelPath = toggleRepertorioAccent(upperRelPath);
+          addAttempt(upperAltRelPath, externalDir, `${upperAltRelPath} (Directory.ExternalStorage)`);
+        }
+        if (resolvedUri && /\.pdf$/i.test(resolvedUri)) {
+          const upperUri = resolvedUri.replace(/\.pdf$/i, '.PDF');
+          addAttempt(upperUri, null, `${upperUri} (sem directory)`);
+        }
+
+        const errors = [];
+        for (const attempt of attempts) {
+          try {
+            const readOpts = attempt.directory
+              ? { path: attempt.path, directory: attempt.directory }
+              : { path: attempt.path };
+            const result = await fsPlugin.readFile(readOpts);
+            const uint8Array = await decodeCapacitorFileDataToUint8Array(result);
+            return {
+              bytes: uint8Array,
+              resolvedPath: attempt.path,
+              resolvedLabel: attempt.label
+            };
+          } catch (err) {
+            const msg = (err && err.message) ? err.message : String(err || 'Erro desconhecido');
+            errors.push({ label: attempt.label, path: attempt.path, message: msg });
+          }
+        }
+
+        const lastAttempt = errors[errors.length - 1];
+        const diagErr = new Error(lastAttempt ? lastAttempt.message : 'Nenhum caminho PDF válido para leitura');
+        diagErr.attemptedPaths = errors;
+        diagErr.lastPath = lastAttempt ? lastAttempt.path : (pdfRelPath || resolvedUri || '');
+        throw diagErr;
       }
 
       // ==========================================================
@@ -2175,8 +2289,10 @@
           mp3Url: null,
           pdfUrl: null,
           pdfFile: null,
-          pdfCapacitorPath: null,
+          pdfRelPath: null,
+          pdfUri: null,
           pdfCapacitorDir: null,
+          pdfProbeFailed: false,
           mp3Name: null,
           pdfName: null,
           duration: null
@@ -2190,7 +2306,7 @@
         const baseName = getBaseName(file.name);
         if (!baseName) return false;
 
-        const key = `${folderKey.toLowerCase()}::${baseName.toLowerCase()}`;
+        const key = `${normalizePairBaseName(folderKey || '__root__')}::${normalizePairBaseName(baseName)}`;
         let entry = libraryMap.get(key);
         if (!entry) {
           entry = createEmptyLibraryEntry(key, baseName, category, source);
@@ -2214,8 +2330,10 @@
           if (entry.pdfUrl && entry.pdfUrl.startsWith('blob:')) URL.revokeObjectURL(entry.pdfUrl);
           entry.pdfUrl = URL.createObjectURL(file);
           entry.pdfFile = file;
-          entry.pdfCapacitorPath = null;
+          entry.pdfRelPath = null;
+          entry.pdfUri = null;
           entry.pdfCapacitorDir = null;
+          entry.pdfProbeFailed = false;
           entry.pdfName = file.name;
           return true;
         }
@@ -2224,13 +2342,14 @@
       }
 
       function upsertCapacitorFileIntoLibrary(fileName, fullPath, fileUri, folderKey, category, externalDir) {
-        const ext = getExtension(fileName);
+        const cleanFileName = String(fileName || '').trim();
+        const ext = getExtension(cleanFileName);
         if (ext !== 'mp3' && ext !== 'pdf') return false;
 
-        const baseName = getBaseName(fileName);
+        const baseName = getBaseName(cleanFileName);
         if (!baseName) return false;
 
-        const key = `${folderKey.toLowerCase()}::${baseName.toLowerCase()}`;
+        const key = `${normalizePairBaseName(folderKey || '__root__')}::${normalizePairBaseName(baseName)}`;
         let entry = libraryMap.get(key);
         if (!entry) {
           entry = createEmptyLibraryEntry(key, baseName, category, 'folder');
@@ -2242,10 +2361,19 @@
 
         if (ext === 'mp3') {
           if (entry.mp3Url && entry.mp3Url.startsWith('blob:')) URL.revokeObjectURL(entry.mp3Url);
-          const playableUrl = convertCapacitorUri(fileUri);
+          const playableUrl = convertCapacitorUri(fileUri || fullPath);
           entry.mp3Url = playableUrl;
-          entry.mp3Name = fileName;
+          entry.mp3Name = cleanFileName;
           entry.duration = null;
+          // Se o readdir ainda não listou o .pdf, salva pdfRelPath e pdfUri prováveis substituindo .mp3 -> .pdf
+          if (!entry.pdfRelPath) {
+            entry.pdfRelPath = fullPath.replace(/\.mp3$/i, '.pdf');
+            entry.pdfCapacitorDir = externalDir;
+            entry.pdfProbeFailed = false;
+          }
+          if (!entry.pdfUri && fileUri && /\.mp3$/i.test(fileUri)) {
+            entry.pdfUri = fileUri.replace(/\.mp3$/i, '.pdf');
+          }
           probeAudioDuration(entry, playableUrl);
           return true;
         }
@@ -2254,9 +2382,11 @@
           if (entry.pdfUrl && entry.pdfUrl.startsWith('blob:')) URL.revokeObjectURL(entry.pdfUrl);
           entry.pdfUrl = null;
           entry.pdfFile = null;
-          entry.pdfCapacitorPath = fullPath;
+          entry.pdfRelPath = fullPath;
+          entry.pdfUri = fileUri || entry.pdfUri || null;
           entry.pdfCapacitorDir = externalDir;
-          entry.pdfName = fileName;
+          entry.pdfProbeFailed = false;
+          entry.pdfName = cleanFileName;
           return true;
         }
 
@@ -2273,7 +2403,8 @@
 
         for (const item of items) {
           const isStringEntry = typeof item === 'string';
-          const name = isStringEntry ? item : item.name;
+          const rawName = isStringEntry ? item : item.name;
+          const name = String(rawName || '').trim();
           if (!name || name.startsWith('.')) continue;
 
           const childPath = currentPath ? `${currentPath}/${name}` : name;
@@ -2281,18 +2412,21 @@
           if (seenPaths.has(normChildPath)) continue;
           seenPaths.add(normChildPath);
 
+          const ext = getExtension(name);
           let isDir = false;
           let entryUri = !isStringEntry && item.uri ? item.uri : null;
 
           if (!isStringEntry && item.type) {
             isDir = item.type === 'directory';
+          } else if (ext === 'mp3' || ext === 'pdf') {
+            isDir = false;
           } else {
             try {
               const statRes = await fsPlugin.stat({ path: childPath, directory: externalDir });
               isDir = Boolean(statRes && statRes.type === 'directory');
               if (!entryUri && statRes && statRes.uri) entryUri = statRes.uri;
             } catch (e) {
-              isDir = !getExtension(name);
+              isDir = !ext;
             }
           }
 
@@ -2301,16 +2435,15 @@
             const nextCategory = topCategory || name;
             await scanCapacitorDirectoryRecursive(fsPlugin, externalDir, childPath, nextRel, nextCategory, seenPaths);
           } else {
-            const ext = getExtension(name);
             if (ext !== 'mp3' && ext !== 'pdf') continue;
 
-            if (ext === 'mp3' && !entryUri) {
+            if (!entryUri) {
               try {
                 const uriRes = await fsPlugin.getUri({ path: childPath, directory: externalDir });
-                entryUri = uriRes && uriRes.uri ? uriRes.uri : childPath;
-              } catch (e) {
-                entryUri = childPath;
-              }
+                if (uriRes && uriRes.uri) {
+                  entryUri = uriRes.uri;
+                }
+              } catch (e) {}
             }
 
             upsertCapacitorFileIntoLibrary(
@@ -2750,8 +2883,10 @@
           mp3Url: lib ? lib.mp3Url : (songOrItem.mp3Url || null),
           pdfFile: lib ? lib.pdfFile : (songOrItem.pdfFile || null),
           pdfUrl: lib ? lib.pdfUrl : (songOrItem.pdfUrl || null),
-          pdfCapacitorPath: lib ? lib.pdfCapacitorPath : (songOrItem.pdfCapacitorPath || null),
-          pdfCapacitorDir: lib ? lib.pdfCapacitorDir : (songOrItem.pdfCapacitorDir || null)
+          pdfRelPath: lib ? lib.pdfRelPath : (songOrItem.pdfRelPath || null),
+          pdfUri: lib ? lib.pdfUri : (songOrItem.pdfUri || null),
+          pdfCapacitorDir: lib ? lib.pdfCapacitorDir : (songOrItem.pdfCapacitorDir || null),
+          pdfProbeFailed: lib ? Boolean(lib.pdfProbeFailed) : Boolean(songOrItem.pdfProbeFailed)
         };
       }
 
@@ -3106,12 +3241,19 @@
         pdfCanvas.style.display = 'none';
       }
 
-      function showStageEmptyMessage(title, subtitle, showLibraryButton) {
+      function showStageEmptyMessage(title, subtitle, showLibraryButton, detailHtml = '') {
         currentStageMode = 'empty';
         clearStageViewers();
         stageEmpty.style.display = 'flex';
         stageEmpty.querySelector('h2').textContent = title;
         stageEmpty.querySelector('p').innerHTML = subtitle;
+        if (detailHtml) {
+          stageEmptyDetail.innerHTML = detailHtml;
+          stageEmptyDetail.style.display = 'block';
+        } else {
+          stageEmptyDetail.innerHTML = '';
+          stageEmptyDetail.style.display = 'none';
+        }
         btnGoToMusicas.style.display = showLibraryButton ? 'inline-flex' : 'none';
       }
 
@@ -3169,7 +3311,13 @@
         } catch (err) {
           if (err && err.name === 'RenderingCancelledException') return;
           if (token === stageRenderToken) {
-            showStageEmptyMessage('Erro ao exibir PDF', 'Não foi possível renderizar a página 1 deste arquivo PDF.', false);
+            const errMsg = (err && err.message) ? err.message : String(err || 'Erro desconhecido');
+            const detailHtml = `
+              <div style="text-align:left; background:rgba(24,27,38,0.94); border:1px solid #353c50; border-radius:10px; padding:12px 14px; font-size:13px; word-break:break-word; color:#e5e7eb;">
+                <div style="color:#fca5a5;"><strong>Motivo (err.message):</strong> ${escapeHtml(errMsg)}</div>
+              </div>
+            `;
+            showStageEmptyMessage('Erro ao exibir PDF', 'Não foi possível renderizar a página 1 deste arquivo PDF.', false, detailHtml);
           }
         }
       }
@@ -3192,11 +3340,12 @@
         const lib = track ? findInLibrary(track.key, track.title) : null;
         const pdfFile = (track && track.pdfFile) || (lib && lib.pdfFile) || null;
         const pdfUrl = (track && track.pdfUrl) || (lib && lib.pdfUrl) || null;
-        const pdfCapacitorPath = (track && track.pdfCapacitorPath) || (lib && lib.pdfCapacitorPath) || null;
+        const pdfRelPath = (track && track.pdfRelPath) || (lib && lib.pdfRelPath) || null;
+        const pdfUri = (track && track.pdfUri) || (lib && lib.pdfUri) || null;
         const pdfCapacitorDir = (track && track.pdfCapacitorDir) || (lib && lib.pdfCapacitorDir) || null;
         const title = (track && track.title) || 'Sem título';
 
-        if (!pdfFile && !pdfUrl && !pdfCapacitorPath) {
+        if (!pdfFile && !pdfUrl && !pdfRelPath && !pdfUri) {
           showStageEmptyMessage(
             title,
             'Nenhum arquivo PDF pareado para esta música. Tocando apenas o áudio MP3.',
@@ -3214,18 +3363,30 @@
           return;
         }
 
+        let currentTriedPath = pdfRelPath || pdfUri || '';
         try {
-          let pdfBytes;
-          if (pdfCapacitorPath) {
-            pdfBytes = await readCapacitorPdfBytes(pdfCapacitorPath, pdfCapacitorDir);
+          let uint8Array;
+          if (pdfRelPath || pdfUri) {
+            const readRes = await readCapacitorPdfGuaranteed(pdfRelPath, pdfUri, pdfCapacitorDir);
+            uint8Array = readRes.bytes;
+            currentTriedPath = readRes.resolvedPath;
+            if (track) {
+              track.pdfProbeFailed = false;
+            }
+            if (lib) {
+              lib.pdfProbeFailed = false;
+              if (!lib.pdfRelPath && readRes.resolvedPath) {
+                lib.pdfRelPath = readRes.resolvedPath;
+              }
+            }
           } else if (pdfFile) {
-            pdfBytes = new Uint8Array(await pdfFile.arrayBuffer());
+            uint8Array = new Uint8Array(await pdfFile.arrayBuffer());
           } else {
-            pdfBytes = new Uint8Array(await fetch(pdfUrl).then((r) => r.arrayBuffer()));
+            uint8Array = new Uint8Array(await fetch(pdfUrl).then((r) => r.arrayBuffer()));
           }
           if (token !== stageRenderToken) return;
 
-          const loadingTask = window.pdfjsLib.getDocument({ data: pdfBytes });
+          const loadingTask = window.pdfjsLib.getDocument({ data: uint8Array });
           const pdfDoc = await loadingTask.promise;
           if (token !== stageRenderToken) {
             pdfDoc.destroy();
@@ -3236,10 +3397,37 @@
           await drawPdfPageToCanvas(pdfDoc, token);
         } catch (err) {
           if (token === stageRenderToken) {
+            if (track) track.pdfProbeFailed = true;
+            if (lib) lib.pdfProbeFailed = true;
+            renderLibrary();
+            renderBloco();
+
+            const errMsg = (err && err.message) ? err.message : String(err || 'Erro desconhecido');
+            let detailHtml = '';
+            if (err && Array.isArray(err.attemptedPaths) && err.attemptedPaths.length > 0) {
+              const listItems = err.attemptedPaths
+                .map((a) => `<li><code>${escapeHtml(a.label)}</code><br><span style="color:#fca5a5;">Motivo: ${escapeHtml(a.message)}</span></li>`)
+                .join('');
+              detailHtml = `
+                <div style="text-align:left; background:rgba(24,27,38,0.94); border:1px solid #353c50; border-radius:10px; padding:12px 14px; font-size:13px; word-break:break-word; color:#e5e7eb;">
+                  <div style="margin-bottom:6px; color:#f4f5f7;"><strong>Caminho(s) tentado(s):</strong></div>
+                  <ul style="margin:0; padding-left:18px; display:flex; flex-direction:column; gap:8px;">${listItems}</ul>
+                </div>
+              `;
+            } else {
+              detailHtml = `
+                <div style="text-align:left; background:rgba(24,27,38,0.94); border:1px solid #353c50; border-radius:10px; padding:12px 14px; font-size:13px; word-break:break-word; color:#e5e7eb;">
+                  <div><strong>Caminho tentado:</strong> <code>${escapeHtml(currentTriedPath || '(não informado)')}</code></div>
+                  <div style="margin-top:6px; color:#fca5a5;"><strong>Motivo (err.message):</strong> ${escapeHtml(errMsg)}</div>
+                </div>
+              `;
+            }
+
             showStageEmptyMessage(
-              'Falha ao abrir PDF',
-              'Não foi possível ler ou renderizar este arquivo PDF no palco.',
-              false
+              `Falha ao abrir PDF: ${title}`,
+              'Não foi possível ler ou decodificar este PDF no aparelho. Tocando apenas o áudio MP3.',
+              false,
+              detailHtml
             );
           }
         }
@@ -3331,8 +3519,10 @@
           item.mp3Url = lib.mp3Url;
           item.pdfFile = lib.pdfFile;
           item.pdfUrl = lib.pdfUrl;
-          item.pdfCapacitorPath = lib.pdfCapacitorPath;
+          item.pdfRelPath = lib.pdfRelPath;
+          item.pdfUri = lib.pdfUri;
           item.pdfCapacitorDir = lib.pdfCapacitorDir;
+          item.pdfProbeFailed = Boolean(lib.pdfProbeFailed);
         }
 
         const nome = item.title;
