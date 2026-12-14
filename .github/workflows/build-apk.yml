@@ -20,11 +20,42 @@ jobs:
           cp index.html pdf.min.js pdf.worker.min.js www/
           npm install
           npx cap add android
-      - name: Configurar AndroidManifest e Tela Cheia
+      - name: Configurar Permissoes e Ocultar Taskbar do Tablet
         run: |
           sed -i 's/<application/<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" \/>\n    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" \/>\n    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" \/>\n    <application android:requestLegacyExternalStorage="true"/' android/app/src/main/AndroidManifest.xml
-          sed -i 's/Theme.AppCompat.Light.NoActionBar/Theme.AppCompat.NoActionBar/g' android/app/src/main/res/values/styles.xml || true
-          sed -i 's/<\/style>/<item name="android:windowFullscreen">true<\/item>\n        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges<\/item>\n    <\/style>/g' android/app/src/main/res/values/styles.xml || true
+          python3 -c '
+          import glob
+          for path in glob.glob("android/app/src/main/java/**/MainActivity.*", recursive=True):
+              with open(path, "r") as f:
+                  code = f.read()
+              hook = """
+              @Override
+              public void onWindowFocusChanged(boolean hasFocus) {
+                  super.onWindowFocusChanged(hasFocus);
+                  if (hasFocus) {
+                      androidx.core.view.WindowInsetsControllerCompat c = androidx.core.view.WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+                      if (c != null) {
+                          c.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars());
+                          c.setSystemBarsBehavior(androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                      }
+                  }
+              }
+          """ if path.endswith(".java") else """
+              override fun onWindowFocusChanged(hasFocus: Boolean) {
+                  super.onWindowFocusChanged(hasFocus)
+                  if (hasFocus) {
+                      val c = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+                      c.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+                      c.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                  }
+              }
+          """
+              idx = code.rfind("}")
+              if idx != -1:
+                  code = code[:idx] + hook + "\n}"
+                  with open(path, "w") as f:
+                      f.write(code)
+          '
           npx cap sync android
       - name: Compilar APK
         run: |
