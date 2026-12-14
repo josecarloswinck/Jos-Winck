@@ -1,0 +1,8 @@
+{
+  "appId": "com.palco.cifras",
+  "appName": "Palco Cifras",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": true
+  }
+}

@@ -1,0 +1,3763 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Palco Cifras e Playback</title>
+  <meta name="description" content="Aplicativo web em modo escuro para tablet em orientação retrato para gerenciar cifras em PDF e playbacks em MP3 com transição automática de palco." />
+  <meta property="og:title" content="Palco Cifras e Playback" />
+  <meta property="og:description" content="Aplicativo web em modo escuro para tablet em orientação retrato para gerenciar cifras em PDF e playbacks em MP3 com transição automática de palco." />
+  <meta property="og:type" content="website" />
+  <script src="./pdf.min.js"></script>
+  <style>
+    :root {
+      --bg-canvas: #08090d;
+      --bg-surface: #11131b;
+      --bg-elevated: #181b26;
+      --bg-hover: #202433;
+      --border-hairline: #252a38;
+      --border-strong: #353c50;
+      --text-primary: #f4f5f7;
+      --text-secondary: #a1a8b8;
+      --text-muted: #6c7486;
+      --accent: #f59e0b;
+      --accent-hover: #fbbf24;
+      --accent-text: #090a0f;
+      --accent-soft: rgba(245, 158, 11, 0.14);
+      --success: #10b981;
+      --success-soft: rgba(16, 185, 129, 0.14);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.14);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --sidebar-width: 78px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 100ms ease, opacity 140ms ease;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    button:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    button:focus-visible, input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* =====================================================
+       APP SHELL: SIDEBAR ESQUERDA + ÁREA PRINCIPAL 100% ALTURA
+       ===================================================== */
+    .app-shell {
+      display: flex;
+      flex-direction: row;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      background: var(--bg-canvas);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Barra Lateral Esquerda Flutuante (Sobreposta e Recolhível — não empurra o Palco) */
+    .side-nav {
+      position: fixed;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: var(--sidebar-width);
+      height: 100%;
+      height: 100dvh;
+      background: rgba(17, 19, 27, 0.96);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-right: 1px solid var(--border-hairline);
+      box-shadow: 6px 0 28px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 6px;
+      gap: 12px;
+      z-index: 50;
+      transform: translateX(0);
+      transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease;
+      overflow: hidden;
+    }
+
+    .side-nav.collapsed {
+      transform: translateX(-100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .side-brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-hairline);
+      width: 100%;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .brand-mini-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      letter-spacing: 0.02em;
+    }
+
+    .nav-tabs {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+      flex: 1;
+      justify-content: flex-start;
+      padding-top: 4px;
+    }
+
+    .nav-tab {
+      width: 100%;
+      min-height: 62px;
+      padding: 8px 4px;
+      border-radius: var(--radius-md);
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      position: relative;
+    }
+
+    .nav-tab:hover {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+    }
+
+    .nav-tab.active {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .nav-count {
+      font-variant-numeric: tabular-nums;
+      font-size: 10px;
+      font-weight: 700;
+      opacity: 0.9;
+    }
+
+    .btn-collapse-sidebar {
+      width: 100%;
+      min-height: 48px;
+      padding: 6px 4px;
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+      flex-direction: column;
+      gap: 3px;
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    .btn-collapse-sidebar:hover {
+      color: var(--text-primary);
+      background: var(--bg-hover);
+    }
+
+    /* Área de toque 100% invisível (24px na borda esquerda) quando o menu lateral está oculto */
+    .left-edge-trigger {
+      position: fixed;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 24px;
+      height: 100%;
+      height: 100dvh;
+      z-index: 45;
+      background: transparent;
+      border: none;
+      padding: 0;
+      margin: 0;
+      display: none;
+      touch-action: pan-y;
+    }
+
+    .left-edge-trigger.visible {
+      display: block;
+    }
+
+    /* Área Principal de Conteúdo (sempre 100% da largura da tela) */
+    .views-container {
+      width: 100%;
+      min-width: 0;
+      min-height: 0;
+      height: 100%;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .view-panel {
+      display: none;
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      width: 100%;
+      height: 100%;
+      flex-direction: column;
+    }
+
+    .view-panel.active {
+      display: flex;
+    }
+
+    /* Biblioteca & Meu Bloco (Otimizado para Tablet Retrato) */
+    .scroll-pane {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 16px;
+      transition: padding-left 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .side-nav:not(.collapsed) ~ .views-container #viewMusicas .scroll-pane,
+    .side-nav:not(.collapsed) ~ .views-container #viewBloco .scroll-pane {
+      padding-left: calc(var(--sidebar-width) + 16px);
+    }
+
+    .portrait-container {
+      width: 100%;
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding-bottom: 32px;
+    }
+
+    .panel-toolbar {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+    }
+
+    .toolbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .meta-line {
+      font-size: 13px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .folder-actions-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-reconnect-big {
+      width: 100%;
+      min-height: 54px;
+      padding: 10px 18px;
+      border-radius: var(--radius-md);
+      background: var(--success-soft);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #34d399;
+      font-weight: 800;
+      font-size: 16px;
+      justify-content: center;
+    }
+
+    .btn-reconnect-big:hover:not(:disabled) {
+      background: rgba(16, 185, 129, 0.22);
+    }
+
+    .btn-compact-secondary {
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .btn-compact-secondary:hover:not(:disabled) {
+      background: var(--bg-hover);
+    }
+
+    .category-filters {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .filter-chip {
+      min-height: 36px;
+      padding: 0 13px;
+      border-radius: 999px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .filter-chip:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .filter-chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-text);
+      font-weight: 700;
+    }
+
+    .btn-remove-inline {
+      min-width: 40px;
+      min-height: 44px;
+      padding: 0 10px;
+      border-radius: var(--radius-md);
+      background: transparent;
+      border: 1px solid var(--border-hairline);
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .btn-remove-inline:hover:not(:disabled) {
+      background: var(--danger-soft);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #f87171;
+    }
+
+    /* Buttons */
+    .btn-primary {
+      min-height: 48px;
+      padding: 0 18px;
+      border-radius: var(--radius-md);
+      background: var(--accent);
+      color: var(--accent-text);
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--bg-hover);
+    }
+
+    .btn-success {
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: var(--radius-md);
+      background: var(--success-soft);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #34d399;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: rgba(16, 185, 129, 0.22);
+    }
+
+    .btn-danger-ghost {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0 12px;
+      border-radius: var(--radius-md);
+      background: transparent;
+      border: 1px solid var(--border-hairline);
+      color: #f87171;
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .btn-danger-ghost:hover:not(:disabled) {
+      background: var(--danger-soft);
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+
+    .btn-icon {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .btn-icon:hover:not(:disabled) {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    /* Search Input */
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 14px;
+      color: var(--text-muted);
+      pointer-events: none;
+      display: flex;
+    }
+
+    .text-input {
+      width: 100%;
+      min-height: 48px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 0 44px 0 42px;
+      color: var(--text-primary);
+      font-size: 15px;
+    }
+
+    .text-input.no-icon {
+      padding: 0 14px;
+    }
+
+    .text-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 6px;
+      min-width: 38px;
+      min-height: 38px;
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      display: none;
+    }
+
+    .search-clear.visible {
+      display: inline-flex;
+    }
+
+    /* List Cards */
+    .list-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .song-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+    }
+
+    .song-card:hover {
+      border-color: var(--border-strong);
+    }
+
+    .song-card.active-track {
+      border-color: var(--accent);
+      background: rgba(245, 158, 11, 0.08);
+    }
+
+    .song-info {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .song-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .song-meta {
+      font-size: 13px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status-ready {
+      color: var(--success);
+      font-weight: 600;
+    }
+
+    .status-warn {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .song-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .order-num {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    /* Saved Blocos */
+    .saved-section {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .save-form {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .save-form .text-input {
+      flex: 1;
+    }
+
+    .saved-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 44px 20px;
+      background: var(--bg-surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-secondary);
+    }
+
+    .empty-state h3 {
+      margin: 0;
+      font-size: 17px;
+      color: var(--text-primary);
+    }
+
+    .empty-state p {
+      margin: 0;
+      max-width: 420px;
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    /* =====================================================
+       PALCO (STAGE VIEW) — 100% LARGURA/ALTURA + FLUTUANTES
+       ===================================================== */
+    .stage-panel {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: #000000;
+      overflow: hidden;
+    }
+
+    /* PDF ocupa 100vw x 100vh absolutos ancorado no canto superior esquerdo */
+    .pdf-stage-viewport {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      background: #0b0c10;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+      z-index: 1;
+      display: block;
+    }
+
+    .pdf-canvas {
+      display: block;
+      position: absolute;
+      top: 0;
+      left: 0;
+      margin: 0;
+      background: #ffffff;
+      transform-origin: top left;
+      filter: none;
+    }
+
+    .pdf-canvas.inverted {
+      filter: invert(1) hue-rotate(180deg);
+    }
+
+    .stage-empty {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px;
+      text-align: center;
+      color: var(--text-secondary);
+    }
+
+    .stage-empty h2 {
+      margin: 0;
+      font-size: 20px;
+      color: var(--text-primary);
+    }
+
+    /* Etiqueta Flutuante Discreta e Semitransparente no Canto Superior Esquerdo */
+    .stage-track-badge {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      z-index: 30;
+      max-width: calc(100% - 16px);
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      background: rgba(14, 16, 23, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(53, 60, 80, 0.55);
+      font-size: 13px;
+      font-weight: 700;
+      color: rgba(244, 245, 247, 0.94);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: none;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+
+    .stage-track-badge.hidden {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+
+    .stage-toggles {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .toggle-btn {
+      min-height: 42px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      flex: 1;
+      min-width: 96px;
+    }
+
+    .toggle-btn.on {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-hover);
+    }
+
+    .toggle-btn.on-green {
+      background: var(--success-soft);
+      border-color: var(--success);
+      color: #34d399;
+    }
+
+    .zoom-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 2px;
+      flex-shrink: 0;
+    }
+
+    .btn-zoom {
+      min-height: 36px;
+      padding: 0 10px;
+      border-radius: 6px;
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .btn-zoom:hover:not(:disabled) {
+      background: var(--bg-hover);
+    }
+
+    .zoom-value {
+      min-width: 44px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent-hover);
+    }
+
+    /* Sobreposição de Contagem 3, 2, 1 */
+    .countdown-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 50;
+      background: rgba(6, 7, 11, 0.88);
+      backdrop-filter: blur(8px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .countdown-overlay.active {
+      display: flex;
+    }
+
+    .countdown-song {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-primary);
+      max-width: 90%;
+    }
+
+    .countdown-number {
+      font-size: clamp(96px, 24vw, 172px);
+      font-weight: 800;
+      line-height: 1;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      animation: pulseTick 0.9s ease-out infinite;
+    }
+
+    @keyframes pulseTick {
+      0% { transform: scale(1.14); opacity: 0.7; }
+      40% { transform: scale(1); opacity: 1; }
+      100% { transform: scale(0.96); opacity: 0.92; }
+    }
+
+    /* Posicionamento fixo na base ocupando 100% da largura da tela */
+    .stage-bottom-fixed {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease;
+    }
+
+    /* Linha tênue de progresso (5px) sempre visível quando controles estão ocultos */
+    .bottom-progress-bar {
+      height: 5px;
+      z-index: 34;
+      background: rgba(255, 255, 255, 0.12);
+      pointer-events: none;
+      opacity: 1;
+      transition: opacity 180ms ease, left 180ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .bottom-progress-bar.hidden {
+      opacity: 0;
+    }
+
+    .bottom-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-hover));
+      transition: width 120ms linear;
+    }
+
+    /* Área sensível (~60px) na borda inferior para revelar controles no hover ou toque */
+    .bottom-hotzone {
+      height: 62px;
+      z-index: 35;
+      background: transparent;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .bottom-hotzone.inactive {
+      pointer-events: none;
+    }
+
+    /* Barra Flutuante e Recolhível na Parte Inferior (position: fixed; bottom: 0) */
+    .floating-controls {
+      z-index: 40;
+      background: rgba(17, 19, 27, 0.94);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+      padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.72);
+    }
+
+    .floating-controls.collapsed {
+      transform: translateY(105%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .progress-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .time-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      min-width: 44px;
+    }
+
+    .time-label.end {
+      text-align: right;
+    }
+
+    .seek-slider {
+      flex: 1;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      background: var(--bg-hover);
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .seek-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #090a0f;
+      cursor: pointer;
+    }
+
+    .seek-slider::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #090a0f;
+      cursor: pointer;
+    }
+
+    .transport-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .transport-main {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .btn-transport {
+      min-height: 48px;
+      padding: 0 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      font-weight: 700;
+      font-size: 13px;
+      flex: 1;
+    }
+
+    .btn-transport:hover:not(:disabled) {
+      background: var(--bg-hover);
+    }
+
+    .btn-play-main {
+      min-height: 48px;
+      padding: 0 20px;
+      border-radius: var(--radius-md);
+      background: var(--accent);
+      color: var(--accent-text);
+      font-weight: 800;
+      font-size: 14px;
+      flex: 1.35;
+    }
+
+    .btn-play-main.playing {
+      background: var(--success);
+      color: #051b14;
+    }
+
+    .btn-stop {
+      min-height: 48px;
+      padding: 0 14px;
+      border-radius: var(--radius-md);
+      background: var(--danger-soft);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .transport-utils {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-util {
+      min-height: 48px;
+      padding: 0 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .btn-util:hover:not(:disabled) {
+      color: var(--text-primary);
+      background: var(--bg-hover);
+    }
+
+    /* Botão de reabertura removido: área sensível inferior + linha de progresso controlam a exibição */
+
+    .no-audio-note {
+      font-size: 12px;
+      color: var(--accent);
+      font-weight: 600;
+      text-align: center;
+      display: none;
+    }
+
+    .no-audio-note.visible {
+      display: block;
+    }
+
+    .toast {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 80;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 640px) {
+      :root {
+        --sidebar-width: 68px;
+      }
+      .stage-toggles {
+        gap: 6px;
+      }
+      .toggle-btn {
+        min-height: 40px;
+        padding: 0 8px;
+        font-size: 11px;
+      }
+      .song-card {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .song-actions {
+        justify-content: flex-end;
+      }
+      .transport-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .transport-utils {
+        justify-content: space-between;
+      }
+      .transport-utils .btn-util {
+        flex: 1;
+      }
+      .save-form {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- MENU LATERAL ESQUERDO RECOLHÍVEL -->
+    <aside id="sideNav" class="side-nav" aria-label="Menu lateral">
+      <div class="side-brand" title="Palco Cifras e Playback">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13"></path>
+            <circle cx="6" cy="18" r="3"></circle>
+            <circle cx="18" cy="16" r="3"></circle>
+          </svg>
+        </span>
+        <span class="brand-mini-label">PALCO</span>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Navegação principal">
+        <button id="tabBtnMusicas" class="nav-tab active" role="tab" aria-selected="true" data-tab="musicas">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13"></path>
+            <circle cx="6" cy="18" r="3"></circle>
+            <circle cx="18" cy="16" r="3"></circle>
+          </svg>
+          <span>Músicas</span>
+        </button>
+
+        <button id="tabBtnBloco" class="nav-tab" role="tab" aria-selected="false" data-tab="bloco">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="8" y1="6" x2="21" y2="6"></line>
+            <line x1="8" y1="12" x2="21" y2="12"></line>
+            <line x1="8" y1="18" x2="21" y2="18"></line>
+            <line x1="3" y1="6" x2="3.01" y2="6"></line>
+            <line x1="3" y1="12" x2="3.01" y2="12"></line>
+            <line x1="3" y1="18" x2="3.01" y2="18"></line>
+          </svg>
+          <span>Meu Bloco</span>
+          <span id="blocoCountBadge" class="nav-count">(0)</span>
+        </button>
+
+        <button id="tabBtnPalco" class="nav-tab" role="tab" aria-selected="false" data-tab="palco">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+          </svg>
+          <span>Palco</span>
+        </button>
+      </nav>
+
+      <button id="btnCollapseSidebar" class="btn-collapse-sidebar" type="button" title="Recolher menu lateral" aria-label="Recolher menu lateral">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+        <span>Ocultar</span>
+      </button>
+    </aside>
+
+    <!-- ÁREA DE TOQUE INVISÍVEL (24px NA BORDA ESQUERDA) -->
+    <div id="leftEdgeTrigger" class="left-edge-trigger" aria-hidden="true"></div>
+
+    <!-- ÁREA PRINCIPAL DE CONTEÚDO -->
+    <main class="views-container">
+      <!-- ABA 1: MÚSICAS (BIBLIOTECA) -->
+      <section id="viewMusicas" class="view-panel active" role="tabpanel" aria-labelledby="tabBtnMusicas">
+        <div class="scroll-pane">
+          <div class="portrait-container">
+            <div class="panel-toolbar">
+              <div class="toolbar-row">
+                <div>
+                  <h1 class="section-title">Biblioteca de Músicas</h1>
+                  <div id="librarySummary" class="meta-line tabular">Nenhum arquivo carregado</div>
+                </div>
+                <button id="btnClearLibrary" class="btn-danger-ghost" type="button" disabled>
+                  Limpar Lista
+                </button>
+              </div>
+
+              <button id="btnReconnectFolder" class="btn-reconnect-big" type="button" style="display:none;">
+                🔄 Reconectar Pasta Repertório
+              </button>
+
+              <div class="folder-actions-row">
+                <button id="btnLinkFolder" class="btn-primary" type="button" style="flex:1; min-width:220px;">
+                  📂 Ler Pasta Repertório
+                </button>
+                <button id="btnSelectFiles" class="btn-compact-secondary" type="button">
+                  📄 Selecionar Arquivos (Avulso)
+                </button>
+                <input id="fileInput" type="file" multiple accept=".mp3,.pdf" style="display:none" />
+              </div>
+
+              <div id="categoryFilters" class="category-filters" style="display:none;"></div>
+
+              <div class="search-box">
+                <span class="search-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  </svg>
+                </span>
+                <input id="searchInput" class="text-input" type="search" placeholder="Buscar música pelo nome..." autocomplete="off" />
+                <button id="btnClearSearch" class="search-clear" type="button" aria-label="Limpar busca">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div id="libraryList" class="list-stack"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABA 2: MEU BLOCO (FILA UNIFICADA + MÚLTIPLOS BLOCOS SALVOS) -->
+      <section id="viewBloco" class="view-panel" role="tabpanel" aria-labelledby="tabBtnBloco">
+        <div class="scroll-pane">
+          <div class="portrait-container">
+            <div class="panel-toolbar">
+              <div class="toolbar-row">
+                <div>
+                  <h1 class="section-title">Meu Bloco / Fila Atual</h1>
+                  <div id="blocoSummary" class="meta-line tabular">0 músicas · Duração total: 00:00</div>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button id="btnClearBloco" class="btn-danger-ghost" type="button" disabled>Limpar</button>
+                  <button id="btnStartBloco" class="btn-primary" type="button" disabled>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                      <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                    </svg>
+                    Iniciar Bloco
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Salvar / Carregar Múltiplos Blocos no localStorage -->
+            <div class="saved-section">
+              <div>
+                <h2 class="section-title" style="font-size:17px;">Blocos Salvos (ex: MPB 1, MPB 2)</h2>
+                <div class="meta-line">Salve várias sequências no aparelho e carregue quando precisar — os arquivos .mp3 e .pdf carregados são vinculados automaticamente</div>
+              </div>
+
+              <form id="saveBlocoForm" class="save-form">
+                <input id="blocoNameInput" class="text-input no-icon" type="text" placeholder="Nome do bloco (ex: MPB 1, MPB 2)" maxlength="60" />
+                <button class="btn-secondary" type="submit">
+                  💾 Salvar Bloco
+                </button>
+              </form>
+
+              <div id="savedBlocosList" class="list-stack"></div>
+            </div>
+
+            <div id="blocoList" class="list-stack"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABA 3: PALCO (PDF 100% TELA CHEIA + FLUTUANTES) -->
+      <section id="viewPalco" class="view-panel stage-panel" role="tabpanel" aria-labelledby="tabBtnPalco">
+        <!-- Visualizador de PDF (Canvas PDF.js) ocupando 100% tela cheia -->
+        <div id="pdfContainer" class="pdf-stage-viewport">
+          <canvas id="pdfCanvas" class="pdf-canvas" style="display:none;"></canvas>
+          <div id="stageEmpty" class="stage-empty">
+            <h2>Palco pronto para tocar</h2>
+            <p>Escolha uma música em <strong>Músicas</strong> clicando no nome, em <strong>▶ Tocar</strong> ou em <strong>+ Adicionar</strong>.</p>
+            <button id="btnGoToMusicas" class="btn-primary" type="button">Ir para Músicas</button>
+          </div>
+        </div>
+
+        <!-- Etiqueta Flutuante Discreta e Semitransparente no Canto Superior Esquerdo -->
+        <div id="stageTrackLabel" class="stage-track-badge tabular hidden">Nenhuma música na fila</div>
+
+        <!-- Sobreposição de Contagem 3, 2, 1 -->
+        <div id="countdownOverlay" class="countdown-overlay" aria-live="assertive">
+          <div id="countdownSongTitle" class="countdown-song">Preparando...</div>
+          <div id="countdownNumber" class="countdown-number">3</div>
+          <button id="btnCancelCountdown" class="btn-secondary" type="button">Cancelar</button>
+        </div>
+
+        <!-- Linha tênue de progresso sempre visível na borda inferior quando controles estão ocultos -->
+        <div id="bottomProgressBar" class="stage-bottom-fixed bottom-progress-bar" aria-hidden="true">
+          <div id="bottomProgressFill" class="bottom-progress-fill"></div>
+        </div>
+
+        <!-- Área sensível (~60px) na base da tela para exibir os controles ao passar o mouse ou tocar -->
+        <div id="bottomHotzone" class="stage-bottom-fixed bottom-hotzone" aria-label="Área inferior para mostrar controles"></div>
+
+        <!-- Barra de Controles Flutuante e Invisível por Padrão (position: fixed; bottom: 0) -->
+        <div id="floatingControls" class="stage-bottom-fixed floating-controls collapsed">
+          <div id="noAudioNote" class="no-audio-note">Esta música não possui arquivo MP3 pareado — exibindo apenas a cifra.</div>
+
+          <div class="progress-row">
+            <span id="timeCurrent" class="time-label tabular">00:00</span>
+            <input id="seekBar" class="seek-slider" type="range" min="0" max="100" step="0.1" value="0" aria-label="Progresso da música" />
+            <span id="timeTotal" class="time-label end tabular">00:00</span>
+          </div>
+
+          <div class="transport-row">
+            <div class="transport-main">
+              <button id="btnPrev" class="btn-transport" type="button">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                  <polygon points="19 20 9 12 19 4 19 20"></polygon>
+                  <rect x="5" y="4" width="2" height="16"></rect>
+                </svg>
+                ANTERIOR
+              </button>
+
+              <button id="btnPlayPause" class="btn-play-main" type="button">
+                <svg id="iconPlayPause" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                  <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                </svg>
+                <span id="labelPlayPause">PLAY</span>
+              </button>
+
+              <button id="btnStop" class="btn-stop" type="button">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                  <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+                </svg>
+                STOP
+              </button>
+
+              <button id="btnNext" class="btn-transport" type="button">
+                PRÓXIMA
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                  <polygon points="5 4 15 12 5 20 5 4"></polygon>
+                  <rect x="17" y="4" width="2" height="16"></rect>
+                </svg>
+              </button>
+            </div>
+
+            <div class="transport-utils">
+              <button id="btnMinus5s" class="btn-util tabular" type="button" title="Ir para 5 segundos antes do fim">
+                -5s do fim
+              </button>
+              <button id="btnCollapseControls" class="btn-util" type="button" title="Fechar controles">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+                Fechar
+              </button>
+            </div>
+          </div>
+
+          <div class="stage-toggles">
+            <button id="btnInvertPdf" class="toggle-btn" type="button" aria-pressed="false">
+              Inverter Cor
+            </button>
+            <button id="btnCountdownToggle" class="toggle-btn" type="button" aria-pressed="false">
+              Contagem 3s: OFF
+            </button>
+            <button id="btnAutoAdvance" class="toggle-btn on-green" type="button" aria-pressed="true">
+              Auto-Avançar: ON
+            </button>
+            <button id="btnFullscreen" class="toggle-btn" type="button" aria-pressed="false">
+              Tela Cheia
+            </button>
+            <div class="zoom-group" role="group" aria-label="Controle de Zoom">
+              <button id="btnZoomOut" class="btn-zoom" type="button">Zoom -</button>
+              <span id="zoomPercentLabel" class="zoom-value tabular">100%</span>
+              <button id="btnZoomIn" class="btn-zoom" type="button">Zoom +</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- TAG DE ÁUDIO ÚNICA E FIXA PARA GARANTIR TRANSIÇÃO AUTOMÁTICA -->
+  <audio id="player" preload="auto"></audio>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ==========================================================
+      // CONSTANTES & ESTADO DA APLICAÇÃO
+      // ==========================================================
+      const STORAGE_BLOCOS_KEY = 'palco_cifras_blocos_v1';
+      const STORAGE_PREFS_KEY = 'palco_cifras_prefs_v1';
+      const IDB_NAME = 'palco_cifras_db_v1';
+      const IDB_STORE = 'handles';
+      const IDB_DIR_KEY = 'repertorio_dir';
+      const OFFLINE_CACHE_NAME = 'palco-cifras-cache-v6';
+      const OFFLINE_LOCAL_ASSETS = [
+        './pdf.min.js',
+        './pdf.worker.min.js'
+      ];
+
+      /** @type {Map<string, { key: string, title: string, category: string, source: 'folder' | 'avulso', mp3Url: string | null, pdfUrl: string | null, pdfFile: File | null, pdfCapacitorPath: string | null, pdfCapacitorDir: string | null, mp3Name: string | null, pdfName: string | null, duration: number | null }>} */
+      const libraryMap = new Map();
+      let libraryList = [];
+      let searchQuery = '';
+      let selectedCategory = 'Todas';
+      let savedDirHandle = null;
+
+      /** @type {Array<{ uid: string, key: string, title: string, mp3Url: string | null, pdfFile: File | null, pdfUrl: string | null, pdfCapacitorPath: string | null, pdfCapacitorDir: string | null }>} */
+      let filaAtual = [];
+      let currentIndex = -1;
+      let isAutoLibraryQueue = false;
+
+      let activeTab = 'musicas';
+      let isPdfInverted = false;
+      let isCountdownEnabled = false;
+      let autoAdvance = true;
+      let zoomLevel = 1.0;
+      let pdfFitScale = 1.0;
+      let controlsCollapsed = true;
+      let sidebarCollapsed = false;
+
+      let countdownTimer = null;
+      let toastTimer = null;
+      let controlsHideTimer = null;
+      let lastControlsTriggerMode = 'touch';
+      let lastTouchTimestamp = 0;
+      let isSeeking = false;
+      let wakeLockSentinel = null;
+
+      let stageRenderToken = 0;
+      let currentPdfRenderTask = null;
+      let currentPdfDoc = null;
+      let currentStageMode = 'empty'; // 'empty' | 'pdf'
+      let resizeTimer = null;
+
+      // Fila suave para ler duração dos MP3 sem travar pastas grandes
+      const durationProbeQueue = [];
+      let activeDurationProbes = 0;
+      const MAX_CONCURRENT_PROBES = 2;
+
+      if (window.pdfjsLib) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = './pdf.worker.min.js';
+      }
+
+      // ==========================================================
+      // REFERÊNCIAS DO DOM
+      // ==========================================================
+      const audio = document.getElementById('player');
+
+      const sideNav = document.getElementById('sideNav');
+      const btnCollapseSidebar = document.getElementById('btnCollapseSidebar');
+      const leftEdgeTrigger = document.getElementById('leftEdgeTrigger');
+
+      const tabBtns = document.querySelectorAll('.nav-tab');
+      const viewPanels = {
+        musicas: document.getElementById('viewMusicas'),
+        bloco: document.getElementById('viewBloco'),
+        palco: document.getElementById('viewPalco')
+      };
+      const blocoCountBadge = document.getElementById('blocoCountBadge');
+
+      // Aba Músicas
+      const btnReconnectFolder = document.getElementById('btnReconnectFolder');
+      const btnLinkFolder = document.getElementById('btnLinkFolder');
+      const btnSelectFiles = document.getElementById('btnSelectFiles');
+      const btnClearLibrary = document.getElementById('btnClearLibrary');
+      const fileInput = document.getElementById('fileInput');
+      const categoryFiltersEl = document.getElementById('categoryFilters');
+      const searchInput = document.getElementById('searchInput');
+      const btnClearSearch = document.getElementById('btnClearSearch');
+      const librarySummary = document.getElementById('librarySummary');
+      const libraryListEl = document.getElementById('libraryList');
+
+      // Aba Meu Bloco
+      const blocoSummary = document.getElementById('blocoSummary');
+      const btnClearBloco = document.getElementById('btnClearBloco');
+      const btnStartBloco = document.getElementById('btnStartBloco');
+      const blocoListEl = document.getElementById('blocoList');
+      const saveBlocoForm = document.getElementById('saveBlocoForm');
+      const blocoNameInput = document.getElementById('blocoNameInput');
+      const savedBlocosListEl = document.getElementById('savedBlocosList');
+
+      // Aba Palco
+      const stageTrackLabel = document.getElementById('stageTrackLabel');
+      const btnInvertPdf = document.getElementById('btnInvertPdf');
+      const btnCountdownToggle = document.getElementById('btnCountdownToggle');
+      const btnAutoAdvance = document.getElementById('btnAutoAdvance');
+      const btnFullscreen = document.getElementById('btnFullscreen');
+      const btnZoomOut = document.getElementById('btnZoomOut');
+      const btnZoomIn = document.getElementById('btnZoomIn');
+      const zoomPercentLabel = document.getElementById('zoomPercentLabel');
+
+      const pdfContainer = document.getElementById('pdfContainer');
+      const pdfCanvas = document.getElementById('pdfCanvas');
+      const stageEmpty = document.getElementById('stageEmpty');
+      const btnGoToMusicas = document.getElementById('btnGoToMusicas');
+
+      const countdownOverlay = document.getElementById('countdownOverlay');
+      const countdownSongTitle = document.getElementById('countdownSongTitle');
+      const countdownNumber = document.getElementById('countdownNumber');
+      const btnCancelCountdown = document.getElementById('btnCancelCountdown');
+
+      const floatingControls = document.getElementById('floatingControls');
+      const bottomProgressBar = document.getElementById('bottomProgressBar');
+      const bottomProgressFill = document.getElementById('bottomProgressFill');
+      const bottomHotzone = document.getElementById('bottomHotzone');
+      const btnCollapseControls = document.getElementById('btnCollapseControls');
+      const noAudioNote = document.getElementById('noAudioNote');
+      const timeCurrent = document.getElementById('timeCurrent');
+      const timeTotal = document.getElementById('timeTotal');
+      const seekBar = document.getElementById('seekBar');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnPlayPause = document.getElementById('btnPlayPause');
+      const iconPlayPause = document.getElementById('iconPlayPause');
+      const labelPlayPause = document.getElementById('labelPlayPause');
+      const btnStop = document.getElementById('btnStop');
+      const btnNext = document.getElementById('btnNext');
+      const btnMinus5s = document.getElementById('btnMinus5s');
+
+      const toastEl = document.getElementById('toast');
+
+      // ==========================================================
+      // UTILITÁRIOS
+      // ==========================================================
+      function showToast(message) {
+        toastEl.textContent = message;
+        toastEl.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('show');
+        }, 2400);
+      }
+
+      function normalizeForSearch(str) {
+        return String(str || '')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase()
+          .trim();
+      }
+
+      function getBaseName(filename) {
+        return filename.replace(/\.[^/.]+$/, '').trim();
+      }
+
+      function getExtension(filename) {
+        const parts = filename.split('.');
+        return parts.length > 1 ? parts.pop().toLowerCase() : '';
+      }
+
+      function formatTime(seconds) {
+        if (!isFinite(seconds) || seconds < 0) return '00:00';
+        const totalSecs = Math.floor(seconds);
+        const hours = Math.floor(totalSecs / 3600);
+        const mins = Math.floor((totalSecs % 3600) / 60);
+        const secs = totalSecs % 60;
+        if (hours > 0) {
+          return String(hours).padStart(2, '0') + ':' + String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+        }
+        return String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+      }
+
+      function createUid() {
+        return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      }
+
+      function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+      }
+
+      function hasCifra(song) {
+        return Boolean(song && (song.pdfFile || song.pdfUrl || song.pdfCapacitorPath));
+      }
+
+      function getPairingLabel(song) {
+        if (!song) return { text: 'Arquivo não carregado', cls: 'status-warn' };
+        const hasAudio = Boolean(song.mp3Url);
+        const hasPdf = hasCifra(song);
+
+        if (hasAudio && hasPdf) return { text: 'MP3 + PDF', cls: 'status-ready' };
+        if (hasAudio) return { text: 'Apenas MP3', cls: 'status-warn' };
+        return { text: 'Apenas PDF', cls: 'status-warn' };
+      }
+
+      // Fila controlada de leitura de duração para não sobrecarregar pastas grandes
+      let probeUiTimer = null;
+      function scheduleProbeUiRefresh() {
+        if (probeUiTimer) return;
+        probeUiTimer = setTimeout(() => {
+          probeUiTimer = null;
+          renderLibrary();
+          renderBloco();
+        }, 250);
+      }
+
+      function processNextAudioProbe() {
+        while (activeDurationProbes < MAX_CONCURRENT_PROBES && durationProbeQueue.length > 0) {
+          const { entry, objectUrl } = durationProbeQueue.shift();
+          if (entry.mp3Url !== objectUrl) continue;
+
+          activeDurationProbes++;
+          const probe = document.createElement('audio');
+          probe.preload = 'metadata';
+
+          let finished = false;
+          const finishProbe = () => {
+            if (finished) return;
+            finished = true;
+            activeDurationProbes = Math.max(0, activeDurationProbes - 1);
+            probe.removeAttribute('src');
+            probe.load();
+            processNextAudioProbe();
+          };
+
+          probe.addEventListener('loadedmetadata', () => {
+            if (entry.mp3Url === objectUrl && isFinite(probe.duration) && probe.duration > 0) {
+              entry.duration = probe.duration;
+              scheduleProbeUiRefresh();
+            }
+            finishProbe();
+          }, { once: true });
+
+          probe.addEventListener('error', finishProbe, { once: true });
+          probe.src = objectUrl;
+        }
+      }
+
+      function probeAudioDuration(entry, objectUrl) {
+        durationProbeQueue.push({ entry, objectUrl });
+        processNextAudioProbe();
+      }
+
+      function revokeEntryUrls(entry) {
+        if (!entry) return;
+        if (entry.mp3Url && entry.mp3Url.startsWith('blob:')) {
+          try { URL.revokeObjectURL(entry.mp3Url); } catch (e) {}
+        }
+        entry.mp3Url = null;
+        if (entry.pdfUrl && entry.pdfUrl.startsWith('blob:')) {
+          try { URL.revokeObjectURL(entry.pdfUrl); } catch (e) {}
+        }
+        entry.pdfUrl = null;
+      }
+
+      // ==========================================================
+      // MODO OFFLINE (CACHE API LOCAL, ZERO LINKS EXTERNOS)
+      // ==========================================================
+      function registerOfflineSupport() {
+        const isHttpOrigin = window.location.protocol === 'https:' || window.location.protocol === 'http:';
+        if (!isHttpOrigin) return;
+
+        const currentPageUrl = window.location.href.split('#')[0];
+        const assetsToCache = [currentPageUrl, ...OFFLINE_LOCAL_ASSETS];
+
+        if ('caches' in window && navigator.onLine !== false) {
+          caches.open(OFFLINE_CACHE_NAME).then((cache) => {
+            assetsToCache.forEach((url) => {
+              fetch(url, { mode: 'same-origin' })
+                .then((res) => {
+                  if (res && res.ok) {
+                    return cache.put(url, res);
+                  }
+                })
+                .catch(() => {});
+            });
+          }).catch(() => {});
+        }
+
+        if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+          try {
+            const swScript = [
+              "const CACHE_NAME = '" + OFFLINE_CACHE_NAME + "';",
+              "const ASSETS = " + JSON.stringify(assetsToCache) + ";",
+              "self.addEventListener('install', (event) => {",
+              "  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS).catch(() => {})).then(() => self.skipWaiting()));",
+              "});",
+              "self.addEventListener('activate', (event) => {",
+              "  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))).then(() => self.clients.claim()));",
+              "});",
+              "self.addEventListener('fetch', (event) => {",
+              "  if (event.request.method !== 'GET') return;",
+              "  event.respondWith(caches.match(event.request).then((cached) => {",
+              "    if (cached) return cached;",
+              "    return fetch(event.request).then((networkRes) => {",
+              "      if (networkRes && networkRes.ok) {",
+              "        const clone = networkRes.clone();",
+              "        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});",
+              "      }",
+              "      return networkRes;",
+              "    }).catch(() => cached);",
+              "  }));",
+              "});"
+            ].join('\n');
+
+            const blob = new Blob([swScript], { type: 'application/javascript' });
+            const swUrl = URL.createObjectURL(blob);
+            navigator.serviceWorker.register(swUrl).catch(() => {});
+          } catch (e) {}
+        }
+      }
+
+      // ==========================================================
+      // DETECÇÃO DE CAPACITOR FILESYSTEM (NATIVO ANDROID/APK)
+      // ==========================================================
+      function getCapacitorFilesystem() {
+        return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem)
+          ? window.Capacitor.Plugins.Filesystem
+          : null;
+      }
+
+      function getCapacitorExternalStorageDir() {
+        const fs = getCapacitorFilesystem();
+        if (fs && fs.Directory && fs.Directory.ExternalStorage) {
+          return fs.Directory.ExternalStorage;
+        }
+        return 'EXTERNAL_STORAGE';
+      }
+
+      function convertCapacitorUri(uri) {
+        if (window.Capacitor && typeof window.Capacitor.convertFileSrc === 'function') {
+          return window.Capacitor.convertFileSrc(uri);
+        }
+        return uri;
+      }
+
+      async function readCapacitorPdfBytes(path, directory) {
+        const fsPlugin = getCapacitorFilesystem();
+        if (!fsPlugin) throw new Error('Capacitor Filesystem indisponível');
+        const res = await fsPlugin.readFile({
+          path,
+          directory: directory || getCapacitorExternalStorageDir()
+        });
+        if (!res || res.data == null) throw new Error('Arquivo PDF vazio');
+        if (res.data instanceof Blob) {
+          return new Uint8Array(await res.data.arrayBuffer());
+        }
+        if (res.data instanceof ArrayBuffer) {
+          return new Uint8Array(res.data);
+        }
+        let base64 = String(res.data).trim();
+        const commaIdx = base64.indexOf(',');
+        if (base64.startsWith('data:') && commaIdx !== -1) {
+          base64 = base64.slice(commaIdx + 1);
+        }
+        const binaryString = atob(base64);
+        const len = binaryString.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) {
+          bytes[i] = binaryString.charCodeAt(i);
+        }
+        return bytes;
+      }
+
+      // ==========================================================
+      // INDEXEDDB (NAVEGADOR PC): ARMAZENA APENAS O PONTEIRO (DirectoryHandle)
+      // ==========================================================
+      function openHandlesDb() {
+        return new Promise((resolve, reject) => {
+          if (!('indexedDB' in window)) {
+            reject(new Error('IndexedDB indisponível'));
+            return;
+          }
+          const req = indexedDB.open(IDB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(IDB_STORE)) {
+              db.createObjectStore(IDB_STORE);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function saveDirectoryHandleToIdb(dirHandle) {
+        try {
+          const db = await openHandlesDb();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(IDB_STORE, 'readwrite');
+            tx.objectStore(IDB_STORE).put(dirHandle, IDB_DIR_KEY);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+          db.close();
+        } catch (e) {}
+      }
+
+      async function loadDirectoryHandleFromIdb() {
+        try {
+          const db = await openHandlesDb();
+          const handle = await new Promise((resolve, reject) => {
+            const tx = db.transaction(IDB_STORE, 'readonly');
+            const req = tx.objectStore(IDB_STORE).get(IDB_DIR_KEY);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => reject(req.error);
+          });
+          db.close();
+          return handle;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function updateReconnectButtonUI() {
+        if (getCapacitorFilesystem()) {
+          btnReconnectFolder.style.display = 'none';
+          btnLinkFolder.textContent = '📂 Ler Pasta Repertório';
+          return;
+        }
+        if (savedDirHandle && 'showDirectoryPicker' in window) {
+          const folderName = savedDirHandle.name || 'Repertório';
+          btnReconnectFolder.textContent = `🔄 Reconectar Pasta "${folderName}"`;
+          btnReconnectFolder.style.display = 'inline-flex';
+        } else {
+          btnReconnectFolder.style.display = 'none';
+        }
+      }
+
+      // ==========================================================
+      // PREFERÊNCIAS (localStorage): CORES, CONTAGEM, AUTO-AVANÇO, ZOOM (PASSO 5%)
+      // ==========================================================
+      function clampZoom(val) {
+        return Math.max(0.5, Math.min(2.5, Math.round(val * 20) / 20));
+      }
+
+      function loadPrefs() {
+        try {
+          const raw = localStorage.getItem(STORAGE_PREFS_KEY);
+          if (!raw) return;
+          const prefs = JSON.parse(raw);
+          if (typeof prefs.isPdfInverted === 'boolean') isPdfInverted = prefs.isPdfInverted;
+          if (typeof prefs.isCountdownEnabled === 'boolean') isCountdownEnabled = prefs.isCountdownEnabled;
+          if (typeof prefs.autoAdvance === 'boolean') autoAdvance = prefs.autoAdvance;
+          if (typeof prefs.zoomLevel === 'number' && isFinite(prefs.zoomLevel)) {
+            zoomLevel = clampZoom(prefs.zoomLevel);
+          }
+        } catch (e) {}
+      }
+
+      function savePrefs() {
+        try {
+          localStorage.setItem(STORAGE_PREFS_KEY, JSON.stringify({
+            isPdfInverted,
+            isCountdownEnabled,
+            autoAdvance,
+            zoomLevel
+          }));
+        } catch (e) {}
+      }
+
+      function applyZoomUI() {
+        const pct = Math.round(zoomLevel * 100);
+        zoomPercentLabel.textContent = pct + '%';
+        btnZoomOut.disabled = zoomLevel <= 0.501;
+        btnZoomIn.disabled = zoomLevel >= 2.499;
+
+        const containerWidth = window.innerWidth || pdfContainer.clientWidth;
+        const containerHeight = window.innerHeight || pdfContainer.clientHeight;
+        if (pdfCanvas.width > 0 && pdfCanvas.height > 0 && containerWidth > 0 && containerHeight > 0) {
+          pdfFitScale = Math.min(
+            containerWidth / pdfCanvas.width,
+            containerHeight / pdfCanvas.height
+          );
+        }
+
+        const totalScale = pdfFitScale * zoomLevel;
+        pdfCanvas.style.transformOrigin = 'top left';
+        pdfCanvas.style.top = '0px';
+        pdfCanvas.style.left = '0px';
+        pdfCanvas.style.transform = `scale(${totalScale})`;
+
+        if (pdfCanvas.width > 0 && pdfCanvas.height > 0 && containerWidth > 0 && containerHeight > 0) {
+          const scaledWidth = pdfCanvas.width * totalScale;
+          const scaledHeight = pdfCanvas.height * totalScale;
+          pdfContainer.style.overflow = (scaledWidth > containerWidth + 1 || scaledHeight > containerHeight + 1)
+            ? 'auto'
+            : 'hidden';
+        }
+      }
+
+      function syncStageTogglesUI() {
+        btnInvertPdf.classList.toggle('on', isPdfInverted);
+        btnInvertPdf.setAttribute('aria-pressed', String(isPdfInverted));
+
+        btnCountdownToggle.classList.toggle('on', isCountdownEnabled);
+        btnCountdownToggle.textContent = 'Contagem 3s: ' + (isCountdownEnabled ? 'ON' : 'OFF');
+        btnCountdownToggle.setAttribute('aria-pressed', String(isCountdownEnabled));
+
+        btnAutoAdvance.classList.toggle('on-green', autoAdvance);
+        btnAutoAdvance.textContent = 'Auto-Avançar: ' + (autoAdvance ? 'ON' : 'OFF');
+        btnAutoAdvance.setAttribute('aria-pressed', String(autoAdvance));
+
+        pdfCanvas.classList.toggle('inverted', isPdfInverted);
+        pdfContainer.style.backgroundColor = isPdfInverted ? '#000000' : '#0b0c10';
+
+        applyZoomUI();
+      }
+
+      // ==========================================================
+      // TELA CHEIA IMERSIVA & TELA SEMPRE ACESA (WAKE LOCK)
+      // ==========================================================
+      function isFullscreenActive() {
+        return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      }
+
+      function updateFullscreenBtnUI() {
+        const active = isFullscreenActive();
+        btnFullscreen.classList.toggle('on-green', active);
+        btnFullscreen.textContent = active ? 'Tela Cheia: ON' : 'Tela Cheia';
+        btnFullscreen.setAttribute('aria-pressed', String(active));
+      }
+
+      function enterFullscreenSafe() {
+        try {
+          if (isFullscreenActive()) return;
+          const el = document.documentElement;
+          const req = el.requestFullscreen || el.webkitRequestFullscreen;
+          if (req) {
+            const p = req.call(el);
+            if (p && typeof p.catch === 'function') {
+              p.catch(() => {});
+            }
+          }
+        } catch (e) {}
+      }
+
+      function exitFullscreenSafe() {
+        try {
+          if (document.fullscreenElement && document.exitFullscreen) {
+            document.exitFullscreen().catch(() => {});
+          } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+            document.webkitExitFullscreen();
+          }
+        } catch (e) {}
+      }
+
+      function toggleFullscreenSafe() {
+        try {
+          if (isFullscreenActive()) {
+            exitFullscreenSafe();
+          } else {
+            enterFullscreenSafe();
+          }
+        } catch (e) {}
+      }
+
+      document.addEventListener('fullscreenchange', updateFullscreenBtnUI);
+      document.addEventListener('webkitfullscreenchange', updateFullscreenBtnUI);
+
+      async function requestWakeLock() {
+        if (!('wakeLock' in navigator)) return;
+        if (activeTab !== 'palco') return;
+        try {
+          if (!wakeLockSentinel || wakeLockSentinel.released) {
+            wakeLockSentinel = await navigator.wakeLock.request('screen');
+          }
+        } catch (err) {}
+      }
+
+      async function releaseWakeLock() {
+        if (wakeLockSentinel && !wakeLockSentinel.released) {
+          try {
+            await wakeLockSentinel.release();
+          } catch (err) {}
+          wakeLockSentinel = null;
+        }
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && activeTab === 'palco') {
+          requestWakeLock();
+        }
+      });
+
+      // ==========================================================
+      // MENU LATERAL ESQUERDO FLUTUANTE & 100% INVISÍVEL (SWIPE + BORDA 24px)
+      // ==========================================================
+      function setSidebarCollapsed(collapsed) {
+        sidebarCollapsed = collapsed;
+        sideNav.classList.toggle('collapsed', collapsed);
+        leftEdgeTrigger.classList.toggle('visible', collapsed);
+      }
+
+      btnCollapseSidebar.addEventListener('click', () => {
+        setSidebarCollapsed(true);
+        btnCollapseSidebar.blur();
+      });
+
+      leftEdgeTrigger.addEventListener('click', () => {
+        if (sidebarCollapsed) {
+          setSidebarCollapsed(false);
+        }
+      });
+
+      // Suporte a gesto de deslizar (swipe) da esquerda para a direita na borda para abrir o menu
+      let edgeSwipeStartX = 0;
+      let edgeSwipeStartY = 0;
+      let trackingEdgeSwipe = false;
+
+      document.addEventListener('touchstart', (e) => {
+        if (!sidebarCollapsed || !e.touches || e.touches.length !== 1) {
+          trackingEdgeSwipe = false;
+          return;
+        }
+        const touch = e.touches[0];
+        if (touch.clientX <= 42) {
+          trackingEdgeSwipe = true;
+          edgeSwipeStartX = touch.clientX;
+          edgeSwipeStartY = touch.clientY;
+        } else {
+          trackingEdgeSwipe = false;
+        }
+      }, { passive: true });
+
+      document.addEventListener('touchmove', (e) => {
+        if (!trackingEdgeSwipe || !e.touches || e.touches.length !== 1) return;
+        const touch = e.touches[0];
+        const dx = touch.clientX - edgeSwipeStartX;
+        const dy = touch.clientY - edgeSwipeStartY;
+        if (dx >= 34 && dx > Math.abs(dy) * 1.2) {
+          trackingEdgeSwipe = false;
+          setSidebarCollapsed(false);
+        } else if (Math.abs(dy) > 48 && Math.abs(dy) > Math.abs(dx)) {
+          trackingEdgeSwipe = false;
+        }
+      }, { passive: true });
+
+      document.addEventListener('touchend', () => {
+        trackingEdgeSwipe = false;
+      }, { passive: true });
+
+      // Gesto de swipe para esquerda fecha o menu lateral aberto
+      let sideCloseStartX = 0;
+      let sideCloseStartY = 0;
+      sideNav.addEventListener('touchstart', (e) => {
+        if (e.touches && e.touches.length === 1) {
+          sideCloseStartX = e.touches[0].clientX;
+          sideCloseStartY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+
+      sideNav.addEventListener('touchend', (e) => {
+        if (!e.changedTouches || e.changedTouches.length !== 1) return;
+        const dx = e.changedTouches[0].clientX - sideCloseStartX;
+        const dy = e.changedTouches[0].clientY - sideCloseStartY;
+        if (dx <= -34 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+          setSidebarCollapsed(true);
+        }
+      }, { passive: true });
+
+      function switchTab(tabName, skipAutoLoad = false) {
+        activeTab = tabName;
+        tabBtns.forEach((btn) => {
+          const isActive = btn.dataset.tab === tabName;
+          btn.classList.toggle('active', isActive);
+          btn.setAttribute('aria-selected', String(isActive));
+        });
+
+        Object.keys(viewPanels).forEach((key) => {
+          viewPanels[key].classList.toggle('active', key === tabName);
+        });
+
+        if (tabName === 'palco') {
+          setSidebarCollapsed(true);
+          enterFullscreenSafe();
+          requestWakeLock();
+          if (!skipAutoLoad && currentIndex === -1 && filaAtual.length > 0) {
+            tocarMusicaDaFila(0, false);
+          } else if (currentStageMode === 'pdf' && currentPdfDoc) {
+            requestAnimationFrame(() => drawPdfPageToCanvas(currentPdfDoc, stageRenderToken));
+          }
+        } else {
+          clearControlsHideTimer();
+          setStageControlsCollapsed(true);
+          exitFullscreenSafe();
+          releaseWakeLock();
+          if (sidebarCollapsed) {
+            setSidebarCollapsed(false);
+          }
+        }
+      }
+
+      tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          switchTab(btn.dataset.tab);
+          btn.blur();
+        });
+      });
+
+      btnGoToMusicas.addEventListener('click', () => switchTab('musicas'));
+
+      // ==========================================================
+      // LEITURA RECURSIVA DE PASTA (CAPACITOR NATIVO / PC / AVULSO)
+      // ==========================================================
+      function rebuildLibraryListAndSync() {
+        libraryList = Array.from(libraryMap.values()).sort((a, b) =>
+          a.title.localeCompare(b.title, 'pt-BR', { sensitivity: 'base' })
+        );
+
+        const categories = getAvailableCategories();
+        if (selectedCategory !== 'Todas' && !categories.includes(selectedCategory)) {
+          selectedCategory = 'Todas';
+        }
+
+        if (isAutoLibraryQueue && filaAtual.length > 0) {
+          const playingKey = currentIndex >= 0 && filaAtual[currentIndex] ? filaAtual[currentIndex].key : null;
+          filaAtual = libraryList.map((s) => buildPlayItemFromSong(s));
+          if (playingKey) {
+            const newIdx = filaAtual.findIndex((it) => it.key === playingKey);
+            if (newIdx !== -1) currentIndex = newIdx;
+          }
+        }
+
+        refreshPlayQueueFromLibrary();
+        renderCategoryFilters();
+        renderLibrary();
+        renderBloco();
+        renderSavedBlocos();
+        updateStageQueueMeta();
+      }
+
+      function createEmptyLibraryEntry(key, title, category, source) {
+        return {
+          key,
+          title,
+          category: category || 'Geral',
+          source,
+          mp3Url: null,
+          pdfUrl: null,
+          pdfFile: null,
+          pdfCapacitorPath: null,
+          pdfCapacitorDir: null,
+          mp3Name: null,
+          pdfName: null,
+          duration: null
+        };
+      }
+
+      function upsertFileIntoLibrary(file, folderKey, category, source) {
+        const ext = getExtension(file.name);
+        if (ext !== 'mp3' && ext !== 'pdf') return false;
+
+        const baseName = getBaseName(file.name);
+        if (!baseName) return false;
+
+        const key = `${folderKey.toLowerCase()}::${baseName.toLowerCase()}`;
+        let entry = libraryMap.get(key);
+        if (!entry) {
+          entry = createEmptyLibraryEntry(key, baseName, category, source);
+          libraryMap.set(key, entry);
+        } else {
+          entry.category = category || entry.category;
+          entry.source = source;
+        }
+
+        if (ext === 'mp3') {
+          if (entry.mp3Url && entry.mp3Url.startsWith('blob:')) URL.revokeObjectURL(entry.mp3Url);
+          const objectUrl = URL.createObjectURL(file);
+          entry.mp3Url = objectUrl;
+          entry.mp3Name = file.name;
+          entry.duration = null;
+          probeAudioDuration(entry, objectUrl);
+          return true;
+        }
+
+        if (ext === 'pdf') {
+          if (entry.pdfUrl && entry.pdfUrl.startsWith('blob:')) URL.revokeObjectURL(entry.pdfUrl);
+          entry.pdfUrl = URL.createObjectURL(file);
+          entry.pdfFile = file;
+          entry.pdfCapacitorPath = null;
+          entry.pdfCapacitorDir = null;
+          entry.pdfName = file.name;
+          return true;
+        }
+
+        return false;
+      }
+
+      function upsertCapacitorFileIntoLibrary(fileName, fullPath, fileUri, folderKey, category, externalDir) {
+        const ext = getExtension(fileName);
+        if (ext !== 'mp3' && ext !== 'pdf') return false;
+
+        const baseName = getBaseName(fileName);
+        if (!baseName) return false;
+
+        const key = `${folderKey.toLowerCase()}::${baseName.toLowerCase()}`;
+        let entry = libraryMap.get(key);
+        if (!entry) {
+          entry = createEmptyLibraryEntry(key, baseName, category, 'folder');
+          libraryMap.set(key, entry);
+        } else {
+          entry.category = category || entry.category;
+          entry.source = 'folder';
+        }
+
+        if (ext === 'mp3') {
+          if (entry.mp3Url && entry.mp3Url.startsWith('blob:')) URL.revokeObjectURL(entry.mp3Url);
+          const playableUrl = convertCapacitorUri(fileUri);
+          entry.mp3Url = playableUrl;
+          entry.mp3Name = fileName;
+          entry.duration = null;
+          probeAudioDuration(entry, playableUrl);
+          return true;
+        }
+
+        if (ext === 'pdf') {
+          if (entry.pdfUrl && entry.pdfUrl.startsWith('blob:')) URL.revokeObjectURL(entry.pdfUrl);
+          entry.pdfUrl = null;
+          entry.pdfFile = null;
+          entry.pdfCapacitorPath = fullPath;
+          entry.pdfCapacitorDir = externalDir;
+          entry.pdfName = fileName;
+          return true;
+        }
+
+        return false;
+      }
+
+      // Leitura nativa recursiva via Capacitor Filesystem
+      async function scanCapacitorDirectoryRecursive(fsPlugin, externalDir, currentPath, relPath, topCategory, seenPaths) {
+        const res = await fsPlugin.readdir({
+          path: currentPath,
+          directory: externalDir
+        });
+        const items = (res && Array.isArray(res.files)) ? res.files : [];
+
+        for (const item of items) {
+          const isStringEntry = typeof item === 'string';
+          const name = isStringEntry ? item : item.name;
+          if (!name || name.startsWith('.')) continue;
+
+          const childPath = currentPath ? `${currentPath}/${name}` : name;
+          const normChildPath = normalizeForSearch(childPath);
+          if (seenPaths.has(normChildPath)) continue;
+          seenPaths.add(normChildPath);
+
+          let isDir = false;
+          let entryUri = !isStringEntry && item.uri ? item.uri : null;
+
+          if (!isStringEntry && item.type) {
+            isDir = item.type === 'directory';
+          } else {
+            try {
+              const statRes = await fsPlugin.stat({ path: childPath, directory: externalDir });
+              isDir = Boolean(statRes && statRes.type === 'directory');
+              if (!entryUri && statRes && statRes.uri) entryUri = statRes.uri;
+            } catch (e) {
+              isDir = !getExtension(name);
+            }
+          }
+
+          if (isDir) {
+            const nextRel = relPath ? `${relPath}/${name}` : name;
+            const nextCategory = topCategory || name;
+            await scanCapacitorDirectoryRecursive(fsPlugin, externalDir, childPath, nextRel, nextCategory, seenPaths);
+          } else {
+            const ext = getExtension(name);
+            if (ext !== 'mp3' && ext !== 'pdf') continue;
+
+            if (ext === 'mp3' && !entryUri) {
+              try {
+                const uriRes = await fsPlugin.getUri({ path: childPath, directory: externalDir });
+                entryUri = uriRes && uriRes.uri ? uriRes.uri : childPath;
+              } catch (e) {
+                entryUri = childPath;
+              }
+            }
+
+            upsertCapacitorFileIntoLibrary(
+              name,
+              childPath,
+              entryUri,
+              relPath || '__root__',
+              topCategory || 'Geral',
+              externalDir
+            );
+          }
+        }
+      }
+
+      async function findCapacitorRepertorioFolders(fsPlugin, externalDir) {
+        const matchedFolders = [];
+        const seenNorm = new Set();
+
+        try {
+          const rootListing = await fsPlugin.readdir({ path: '', directory: externalDir });
+          const rootItems = (rootListing && Array.isArray(rootListing.files)) ? rootListing.files : [];
+          for (const item of rootItems) {
+            const name = typeof item === 'string' ? item : item.name;
+            if (!name) continue;
+            const norm = normalizeForSearch(name);
+            if (norm === 'repertorio') {
+              const isDir = typeof item === 'string' ? true : (item.type ? item.type === 'directory' : true);
+              if (isDir && !seenNorm.has(name.toLowerCase())) {
+                seenNorm.add(name.toLowerCase());
+                matchedFolders.push(name);
+              }
+            }
+          }
+        } catch (e) {}
+
+        if (matchedFolders.length > 0) {
+          return matchedFolders;
+        }
+
+        // Fallback direto caso a listagem da raiz não retorne a pasta
+        const candidates = ['Repertorio', 'Repertório'];
+        for (const candidate of candidates) {
+          try {
+            await fsPlugin.readdir({ path: candidate, directory: externalDir });
+            matchedFolders.push(candidate);
+          } catch (e) {}
+        }
+        return matchedFolders;
+      }
+
+      async function loadFromCapacitorRepertorio(silentIfMissing = false) {
+        const fsPlugin = getCapacitorFilesystem();
+        if (!fsPlugin) return false;
+
+        try {
+          if (typeof fsPlugin.checkPermissions === 'function') {
+            let perm = await fsPlugin.checkPermissions();
+            if (!perm || perm.publicStorage !== 'granted') {
+              if (typeof fsPlugin.requestPermissions === 'function') {
+                perm = await fsPlugin.requestPermissions();
+              }
+            }
+            if (perm && perm.publicStorage === 'denied') {
+              showToast('Permissão de armazenamento negada. Libere o acesso aos arquivos do tablet.');
+              return false;
+            }
+          }
+
+          const externalDir = getCapacitorExternalStorageDir();
+          const repertorioFolders = await findCapacitorRepertorioFolders(fsPlugin, externalDir);
+
+          if (repertorioFolders.length === 0) {
+            if (!silentIfMissing) {
+              showToast('Pasta "Repertorio" (ou "Repertório") não encontrada no armazenamento interno.');
+            }
+            return false;
+          }
+
+          showToast('Lendo pasta Repertório e subpastas...');
+
+          // Remove apenas entradas anteriores vindas de pasta (sem duplicar)
+          for (const [k, entry] of Array.from(libraryMap.entries())) {
+            if (entry.source === 'folder') {
+              revokeEntryUrls(entry);
+              libraryMap.delete(k);
+            }
+          }
+
+          const seenPaths = new Set();
+          for (const rootFolder of repertorioFolders) {
+            await scanCapacitorDirectoryRecursive(fsPlugin, externalDir, rootFolder, '', '', seenPaths);
+          }
+
+          selectedCategory = 'Todas';
+          rebuildLibraryListAndSync();
+
+          if (libraryList.length > 0) {
+            showToast(`Repertório carregado: ${libraryList.length} música(s)`);
+          } else {
+            showToast('Nenhum arquivo .mp3 ou .pdf encontrado dentro de Repertório');
+          }
+          return true;
+        } catch (err) {
+          if (!silentIfMissing) {
+            showToast('Erro ao ler a pasta Repertório. Verifique a permissão de armazenamento.');
+          }
+          return false;
+        }
+      }
+
+      // Leitura via File System Access API (Fallback para PC Desktop)
+      async function scanDirectoryRecursive(dirHandle, relPath, topCategory, collectedFiles) {
+        for await (const [name, handle] of dirHandle.entries()) {
+          if (handle.kind === 'directory') {
+            const nextRel = relPath ? `${relPath}/${name}` : name;
+            const nextCategory = topCategory || name;
+            await scanDirectoryRecursive(handle, nextRel, nextCategory, collectedFiles);
+          } else if (handle.kind === 'file') {
+            const ext = getExtension(name);
+            if (ext !== 'mp3' && ext !== 'pdf') continue;
+            collectedFiles.push({
+              handle,
+              folderKey: relPath || '__root__',
+              category: topCategory || 'Geral'
+            });
+          }
+        }
+      }
+
+      async function loadFromDirectoryHandle(dirHandle) {
+        if (!dirHandle) return;
+        showToast(`Lendo pasta "${dirHandle.name || 'Repertório'}"...`);
+
+        for (const [k, entry] of Array.from(libraryMap.entries())) {
+          if (entry.source === 'folder') {
+            revokeEntryUrls(entry);
+            libraryMap.delete(k);
+          }
+        }
+
+        const collectedFiles = [];
+        await scanDirectoryRecursive(dirHandle, '', '', collectedFiles);
+
+        let loadedFiles = 0;
+        for (const item of collectedFiles) {
+          try {
+            const file = await item.handle.getFile();
+            if (upsertFileIntoLibrary(file, item.folderKey, item.category, 'folder')) {
+              loadedFiles++;
+            }
+          } catch (e) {}
+        }
+
+        savedDirHandle = dirHandle;
+        updateReconnectButtonUI();
+        selectedCategory = 'Todas';
+        rebuildLibraryListAndSync();
+
+        if (loadedFiles > 0) {
+          showToast(`Pasta "${dirHandle.name}" carregada: ${libraryList.length} música(s)`);
+        } else {
+          showToast(`Nenhum arquivo .mp3 ou .pdf encontrado em "${dirHandle.name}"`);
+        }
+      }
+
+      btnLinkFolder.addEventListener('click', async () => {
+        if (getCapacitorFilesystem()) {
+          await loadFromCapacitorRepertorio(false);
+          return;
+        }
+
+        if (!('showDirectoryPicker' in window)) {
+          showToast('Use "Selecionar Arquivos (Avulso)" para carregar seus arquivos .mp3 e .pdf.');
+          return;
+        }
+        try {
+          const dirHandle = await window.showDirectoryPicker({ mode: 'read' });
+          await saveDirectoryHandleToIdb(dirHandle);
+          await loadFromDirectoryHandle(dirHandle);
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+          showToast('Não foi possível acessar a pasta selecionada.');
+        }
+      });
+
+      btnReconnectFolder.addEventListener('click', async () => {
+        if (getCapacitorFilesystem()) {
+          await loadFromCapacitorRepertorio(false);
+          return;
+        }
+        if (!savedDirHandle) return;
+        try {
+          let perm = 'prompt';
+          if (typeof savedDirHandle.queryPermission === 'function') {
+            perm = await savedDirHandle.queryPermission({ mode: 'read' });
+          }
+          if (perm !== 'granted' && typeof savedDirHandle.requestPermission === 'function') {
+            perm = await savedDirHandle.requestPermission({ mode: 'read' });
+          }
+          if (perm === 'granted') {
+            await loadFromDirectoryHandle(savedDirHandle);
+          } else {
+            showToast('Permissão negada. Use "Ler Pasta Repertório" para escolher novamente.');
+          }
+        } catch (err) {
+          showToast('Não foi possível reconectar à pasta salva. Vincule novamente.');
+        }
+      });
+
+      // Fallback <input type="file" multiple accept=".mp3,.pdf"> para testes no PC e arquivos avulsos
+      btnSelectFiles.addEventListener('click', () => {
+        fileInput.click();
+      });
+
+      fileInput.addEventListener('change', (event) => {
+        const files = Array.from(event.target.files || []);
+        if (files.length === 0) return;
+
+        let addedOrUpdated = 0;
+        files.forEach((file) => {
+          if (upsertFileIntoLibrary(file, '__avulso__', 'Avulsos', 'avulso')) {
+            addedOrUpdated++;
+          }
+        });
+
+        fileInput.value = '';
+        rebuildLibraryListAndSync();
+
+        if (addedOrUpdated > 0) {
+          showToast(`${addedOrUpdated} arquivo(s) avulso(s) adicionado(s) · Total: ${libraryList.length}`);
+        }
+      });
+
+      // Remover individual e Limpar Lista na aba Músicas
+      function removeSongFromLibrary(songKey) {
+        const entry = libraryMap.get(songKey);
+        if (!entry) return;
+        revokeEntryUrls(entry);
+        libraryMap.delete(songKey);
+
+        if (isAutoLibraryQueue && filaAtual.length > 0) {
+          const idxInQueue = filaAtual.findIndex((it) => it.key === songKey);
+          if (idxInQueue !== -1) {
+            removeBlocoItem(idxInQueue);
+          }
+        }
+
+        rebuildLibraryListAndSync();
+        showToast(`"${entry.title}" removida da lista`);
+      }
+
+      btnClearLibrary.addEventListener('click', () => {
+        if (libraryMap.size === 0) return;
+        for (const entry of libraryMap.values()) {
+          revokeEntryUrls(entry);
+        }
+        libraryMap.clear();
+        selectedCategory = 'Todas';
+
+        if (isAutoLibraryQueue) {
+          isAutoLibraryQueue = false;
+          filaAtual = [];
+          tocarMusicaDaFila(-1, false);
+          showStageEmptyMessage(
+            'Palco pronto para tocar',
+            'Escolha uma música em <strong>Músicas</strong> clicando no nome, em <strong>▶ Tocar</strong> ou em <strong>+ Adicionar</strong>.',
+            true
+          );
+        }
+
+        rebuildLibraryListAndSync();
+        showToast('Lista de músicas limpa');
+      });
+
+      // Filtros de categoria e busca
+      function getAvailableCategories() {
+        const set = new Set();
+        libraryList.forEach((song) => {
+          if (song.category) set.add(song.category);
+        });
+        return Array.from(set).sort((a, b) => a.localeCompare(b, 'pt-BR', { sensitivity: 'base' }));
+      }
+
+      function renderCategoryFilters() {
+        const categories = getAvailableCategories();
+        if (categories.length === 0) {
+          categoryFiltersEl.style.display = 'none';
+          categoryFiltersEl.innerHTML = '';
+          return;
+        }
+
+        categoryFiltersEl.style.display = 'flex';
+        categoryFiltersEl.innerHTML = '';
+
+        const allCats = ['Todas', ...categories];
+        allCats.forEach((cat) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'filter-chip' + (selectedCategory === cat ? ' active' : '');
+          btn.textContent = cat;
+          btn.addEventListener('click', () => {
+            selectedCategory = cat;
+            renderCategoryFilters();
+            renderLibrary();
+          });
+          categoryFiltersEl.appendChild(btn);
+        });
+      }
+
+      searchInput.addEventListener('input', () => {
+        searchQuery = searchInput.value;
+        btnClearSearch.classList.toggle('visible', searchQuery.length > 0);
+        renderLibrary();
+      });
+
+      btnClearSearch.addEventListener('click', () => {
+        searchInput.value = '';
+        searchQuery = '';
+        btnClearSearch.classList.remove('visible');
+        renderLibrary();
+        searchInput.focus();
+      });
+
+      function renderLibrary() {
+        const total = libraryList.length;
+        const paired = libraryList.filter((s) => s.mp3Url && hasCifra(s)).length;
+        btnClearLibrary.disabled = total === 0;
+
+        if (total === 0) {
+          librarySummary.textContent = 'Nenhum arquivo carregado';
+          libraryListEl.innerHTML = `
+            <div class="empty-state">
+              <h3>Sua biblioteca está vazia</h3>
+              <p>Toque em <strong>📂 Ler Pasta Repertório</strong> para carregar automaticamente suas subpastas (MPB, PopRock, Gaúchas...) ou use <strong>📄 Selecionar Arquivos (Avulso)</strong> com arquivos <strong>.mp3</strong> e <strong>.pdf</strong>.</p>
+            </div>
+          `;
+          return;
+        }
+
+        librarySummary.textContent = `${total} música(s) · ${paired} pareada(s) (MP3 + PDF)`;
+
+        const normalizedQuery = normalizeForSearch(searchQuery);
+        const filtered = libraryList.filter((s) => {
+          const matchCategory = selectedCategory === 'Todas' || s.category === selectedCategory;
+          const matchSearch = !normalizedQuery || normalizeForSearch(s.title).includes(normalizedQuery);
+          return matchCategory && matchSearch;
+        });
+
+        if (filtered.length === 0) {
+          libraryListEl.innerHTML = `
+            <div class="empty-state">
+              <h3>Nenhuma música encontrada</h3>
+              <p>Nenhum resultado para o filtro atual${searchQuery ? ` ("${escapeHtml(searchQuery)}")` : ''}.</p>
+            </div>
+          `;
+          return;
+        }
+
+        libraryListEl.innerHTML = '';
+        filtered.forEach((song) => {
+          const status = getPairingLabel(song);
+          const catText = song.category ? `${escapeHtml(song.category)} · ` : '';
+          const durationText = song.duration ? ` · ${formatTime(song.duration)}` : '';
+          const card = document.createElement('div');
+          card.className = 'song-card';
+          card.innerHTML = `
+            <div class="song-info" style="cursor:pointer;" title="Clique para tocar com continuidade automática">
+              <div class="song-title" title="${escapeHtml(song.title)}">${escapeHtml(song.title)}</div>
+              <div class="song-meta tabular">
+                <span>${catText}</span>
+                <span class="${status.cls}">${status.text}</span>
+                <span>${durationText}</span>
+              </div>
+            </div>
+            <div class="song-actions">
+              <button class="btn-primary btn-play-now" type="button" style="min-height:44px; padding:0 14px; font-size:14px;">
+                ▶ Tocar
+              </button>
+              <button class="btn-secondary btn-add-bloco" type="button">
+                + Adicionar
+              </button>
+              <button class="btn-remove-inline btn-remove-lib" type="button" title="Remover música da lista" aria-label="Remover música">
+                ✕
+              </button>
+            </div>
+          `;
+
+          card.querySelector('.btn-play-now').addEventListener('click', (e) => {
+            e.stopPropagation();
+            playFromMusicas(song);
+          });
+
+          card.querySelector('.song-info').addEventListener('click', () => {
+            playFromMusicas(song);
+          });
+
+          const btnAdd = card.querySelector('.btn-add-bloco');
+          btnAdd.addEventListener('click', (e) => {
+            e.stopPropagation();
+            addToFila(song);
+            btnAdd.textContent = 'Na fila ✓';
+            setTimeout(() => {
+              btnAdd.textContent = '+ Adicionar';
+            }, 850);
+          });
+
+          card.querySelector('.btn-remove-lib').addEventListener('click', (e) => {
+            e.stopPropagation();
+            removeSongFromLibrary(song.key);
+          });
+
+          libraryListEl.appendChild(card);
+        });
+      }
+
+      // ==========================================================
+      // FILA ÚNICA GLOBAL (filaAtual) — MEU BLOCO + PALCO + LOCALSTORAGE
+      // ==========================================================
+      function findInLibrary(key, title) {
+        if (key && libraryMap.has(key)) return libraryMap.get(key);
+        const normKey = normalizeForSearch(title || key || '');
+        if (!normKey) return null;
+        for (const entry of libraryMap.values()) {
+          if (normalizeForSearch(entry.title) === normKey) {
+            return entry;
+          }
+        }
+        return null;
+      }
+
+      function buildPlayItemFromSong(songOrItem) {
+        const lib = findInLibrary(songOrItem.key, songOrItem.title);
+        return {
+          uid: songOrItem.uid || createUid(),
+          key: lib ? lib.key : songOrItem.key,
+          title: lib ? lib.title : songOrItem.title,
+          mp3Url: lib ? lib.mp3Url : (songOrItem.mp3Url || null),
+          pdfFile: lib ? lib.pdfFile : (songOrItem.pdfFile || null),
+          pdfUrl: lib ? lib.pdfUrl : (songOrItem.pdfUrl || null),
+          pdfCapacitorPath: lib ? lib.pdfCapacitorPath : (songOrItem.pdfCapacitorPath || null),
+          pdfCapacitorDir: lib ? lib.pdfCapacitorDir : (songOrItem.pdfCapacitorDir || null)
+        };
+      }
+
+      function refreshPlayQueueFromLibrary() {
+        if (filaAtual.length === 0) return;
+        filaAtual = filaAtual.map((item) => buildPlayItemFromSong(item));
+
+        if (currentIndex >= 0 && currentIndex < filaAtual.length) {
+          const currentItem = filaAtual[currentIndex];
+          if (currentItem.mp3Url && !audio.src) {
+            noAudioNote.classList.remove('visible');
+            audio.src = currentItem.mp3Url;
+            audio.load();
+          }
+          if (hasCifra(currentItem) && currentStageMode === 'empty') {
+            limparERenderizarCifra(currentItem);
+          }
+          updateTransportButtons();
+        }
+      }
+
+      function updateStageQueueMeta() {
+        if (currentIndex >= 0 && currentIndex < filaAtual.length) {
+          const currentItem = filaAtual[currentIndex];
+          stageTrackLabel.textContent = `Música ${currentIndex + 1} de ${filaAtual.length} - ${currentItem.title}`;
+        } else {
+          stageTrackLabel.textContent = 'Nenhuma música na fila';
+        }
+        updateTransportButtons();
+      }
+
+      function addToFila(song) {
+        isAutoLibraryQueue = false;
+        const estavaVazia = filaAtual.length === 0;
+        const item = buildPlayItemFromSong(song);
+        filaAtual.push(item);
+
+        if (estavaVazia) {
+          renderBloco();
+          setStageControlsCollapsed(true);
+          switchTab('palco', true);
+          tocarMusicaDaFila(0, true);
+          showToast(`"${item.title}" iniciada na fila`);
+        } else {
+          renderBloco();
+          updateStageQueueMeta();
+          showToast(`"${item.title}" adicionada à fila (${filaAtual.length})`);
+        }
+      }
+
+      function moveBlocoItem(index, delta) {
+        const target = index + delta;
+        if (target < 0 || target >= filaAtual.length) return;
+        isAutoLibraryQueue = false;
+        const playingUid = currentIndex >= 0 && filaAtual[currentIndex] ? filaAtual[currentIndex].uid : null;
+
+        const temp = filaAtual[index];
+        filaAtual[index] = filaAtual[target];
+        filaAtual[target] = temp;
+
+        if (playingUid) {
+          currentIndex = filaAtual.findIndex((it) => it.uid === playingUid);
+        }
+
+        renderBloco();
+        updateStageQueueMeta();
+      }
+
+      function removeBlocoItem(index) {
+        isAutoLibraryQueue = false;
+        const wasPlayingCurrent = index === currentIndex;
+        const playingUid = !wasPlayingCurrent && currentIndex >= 0 && filaAtual[currentIndex]
+          ? filaAtual[currentIndex].uid
+          : null;
+
+        filaAtual.splice(index, 1);
+
+        if (filaAtual.length === 0) {
+          tocarMusicaDaFila(-1, false);
+          showStageEmptyMessage(
+            'Palco pronto para tocar',
+            'Escolha uma música em <strong>Músicas</strong> clicando no nome, em <strong>▶ Tocar</strong> ou em <strong>+ Adicionar</strong>.',
+            true
+          );
+        } else if (wasPlayingCurrent) {
+          const nextIdx = Math.min(index, filaAtual.length - 1);
+          tocarMusicaDaFila(nextIdx, false);
+        } else if (playingUid) {
+          currentIndex = filaAtual.findIndex((it) => it.uid === playingUid);
+        }
+
+        renderBloco();
+        updateStageQueueMeta();
+      }
+
+      btnClearBloco.addEventListener('click', () => {
+        isAutoLibraryQueue = false;
+        filaAtual = [];
+        tocarMusicaDaFila(-1, false);
+        showStageEmptyMessage(
+          'Palco pronto para tocar',
+          'Escolha uma música em <strong>Músicas</strong> clicando no nome, em <strong>▶ Tocar</strong> ou em <strong>+ Adicionar</strong>.',
+          true
+        );
+        renderBloco();
+        showToast('Fila limpa');
+      });
+
+      btnStartBloco.addEventListener('click', () => {
+        if (filaAtual.length === 0) return;
+        isAutoLibraryQueue = false;
+        filaAtual = filaAtual.map((item) => buildPlayItemFromSong(item));
+        setStageControlsCollapsed(true);
+        switchTab('palco', true);
+        tocarMusicaDaFila(0, true);
+      });
+
+      function renderBloco() {
+        const count = filaAtual.length;
+        blocoCountBadge.textContent = `(${count})`;
+
+        let totalDuration = 0;
+        let tracksWithDuration = 0;
+        filaAtual.forEach((item) => {
+          const libEntry = findInLibrary(item.key, item.title);
+          if (libEntry && isFinite(libEntry.duration) && libEntry.duration > 0) {
+            totalDuration += libEntry.duration;
+            tracksWithDuration++;
+          }
+        });
+
+        const countText = count === 1 ? '1 música' : `${count} músicas`;
+        const durationLabel = count > 0 && tracksWithDuration < count
+          ? `Duração total: ${formatTime(totalDuration)} (${tracksWithDuration}/${count} faixas com MP3)`
+          : `Duração total: ${formatTime(totalDuration)}`;
+
+        blocoSummary.textContent = `${countText} · ${durationLabel}`;
+        btnStartBloco.disabled = count === 0;
+        btnClearBloco.disabled = count === 0;
+
+        if (count === 0) {
+          blocoListEl.innerHTML = `
+            <div class="empty-state">
+              <h3>Sua fila está vazia</h3>
+              <p>Vá até <strong>Músicas</strong> e toque em <strong>+ Adicionar</strong> ou carregue um dos seus <strong>Blocos Salvos</strong> acima.</p>
+            </div>
+          `;
+          return;
+        }
+
+        blocoListEl.innerHTML = '';
+        filaAtual.forEach((item, index) => {
+          const libEntry = findInLibrary(item.key, item.title);
+          const status = getPairingLabel(libEntry);
+          const durStr = libEntry && libEntry.duration ? ` · ${formatTime(libEntry.duration)}` : '';
+          const isCurrent = index === currentIndex;
+
+          const card = document.createElement('div');
+          card.className = 'song-card' + (isCurrent ? ' active-track' : '');
+          card.innerHTML = `
+            <div style="display:flex; align-items:center; gap:12px; min-width:0; flex:1;">
+              <span class="order-num tabular">${index + 1}</span>
+              <div class="song-info">
+                <div class="song-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}${isCurrent ? ' · No Palco' : ''}</div>
+                <div class="song-meta tabular">
+                  <span class="${status.cls}">${status.text}</span>
+                  <span>${durStr}</span>
+                </div>
+              </div>
+            </div>
+            <div class="song-actions">
+              <button class="btn-icon btn-up" type="button" ${index === 0 ? 'disabled' : ''} aria-label="Subir">
+                Subir
+              </button>
+              <button class="btn-icon btn-down" type="button" ${index === count - 1 ? 'disabled' : ''} aria-label="Descer">
+                Descer
+              </button>
+              <button class="btn-danger-ghost btn-remove" type="button" aria-label="Remover">
+                Remover
+              </button>
+            </div>
+          `;
+
+          card.querySelector('.btn-up').addEventListener('click', () => moveBlocoItem(index, -1));
+          card.querySelector('.btn-down').addEventListener('click', () => moveBlocoItem(index, 1));
+          card.querySelector('.btn-remove').addEventListener('click', () => removeBlocoItem(index));
+
+          blocoListEl.appendChild(card);
+        });
+      }
+
+      // Persistência de múltiplos blocos no localStorage
+      function getSavedBlocos() {
+        try {
+          const raw = localStorage.getItem(STORAGE_BLOCOS_KEY);
+          if (!raw) return {};
+          const parsed = JSON.parse(raw);
+          return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch (e) {
+          return {};
+        }
+      }
+
+      function setSavedBlocos(data) {
+        try {
+          localStorage.setItem(STORAGE_BLOCOS_KEY, JSON.stringify(data));
+        } catch (e) {
+          showToast('Não foi possível salvar no armazenamento local');
+        }
+      }
+
+      saveBlocoForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = blocoNameInput.value.trim();
+        if (!name) {
+          showToast('Digite um nome para salvar o bloco (ex: MPB 1)');
+          blocoNameInput.focus();
+          return;
+        }
+        if (filaAtual.length === 0) {
+          showToast('Adicione pelo menos uma música antes de salvar');
+          return;
+        }
+
+        const saved = getSavedBlocos();
+        saved[name] = {
+          name,
+          updatedAt: Date.now(),
+          items: filaAtual.map((item) => ({ key: item.key, title: item.title }))
+        };
+        setSavedBlocos(saved);
+        blocoNameInput.value = '';
+        renderSavedBlocos();
+        showToast(`Bloco "${name}" salvo`);
+      });
+
+      function renderSavedBlocos() {
+        const saved = getSavedBlocos();
+        const entries = Object.values(saved).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+
+        if (entries.length === 0) {
+          savedBlocosListEl.innerHTML = `
+            <div class="meta-line" style="padding: 4px 2px;">Nenhum bloco salvo ainda. Monte sua fila e salve com um nome (ex: MPB 1, MPB 2).</div>
+          `;
+          return;
+        }
+
+        savedBlocosListEl.innerHTML = '';
+        entries.forEach((bloco) => {
+          const items = Array.isArray(bloco.items) ? bloco.items : [];
+          const readyCount = items.filter((it) => Boolean(findInLibrary(it.key, it.title))).length;
+
+          const row = document.createElement('div');
+          row.className = 'saved-item';
+          row.innerHTML = `
+            <div class="song-info">
+              <div class="song-title">${escapeHtml(bloco.name)}</div>
+              <div class="song-meta tabular">
+                <span>${items.length} música(s)</span>
+                ${libraryList.length > 0 ? `<span class="${readyCount === items.length ? 'status-ready' : 'status-warn'}">· ${readyCount}/${items.length} vinculada(s)</span>` : ''}
+              </div>
+            </div>
+            <div class="song-actions">
+              <button class="btn-success btn-load-saved" type="button">Carregar</button>
+              <button class="btn-danger-ghost btn-del-saved" type="button">Excluir</button>
+            </div>
+          `;
+
+          row.querySelector('.btn-load-saved').addEventListener('click', () => {
+            isAutoLibraryQueue = false;
+            filaAtual = items.map((it) => buildPlayItemFromSong({
+              uid: createUid(),
+              key: it.key,
+              title: it.title
+            }));
+            if (filaAtual.length > 0) {
+              tocarMusicaDaFila(0, false);
+            } else {
+              tocarMusicaDaFila(-1, false);
+            }
+            renderBloco();
+            const linked = filaAtual.filter((it) => it.mp3Url || hasCifra(it)).length;
+            if (libraryList.length > 0) {
+              showToast(`Bloco "${bloco.name}" carregado (${linked}/${filaAtual.length} vinculadas)`);
+            } else {
+              showToast(`Bloco "${bloco.name}" carregado na fila — leia sua pasta para vincular`);
+            }
+          });
+
+          row.querySelector('.btn-del-saved').addEventListener('click', () => {
+            const current = getSavedBlocos();
+            delete current[bloco.name];
+            setSavedBlocos(current);
+            renderSavedBlocos();
+            showToast(`Bloco "${bloco.name}" excluído`);
+          });
+
+          savedBlocosListEl.appendChild(row);
+        });
+      }
+
+      // ==========================================================
+      // PALCO: VISUALIZADOR PDF HiDPI + ZOOM 5% + PLAYER NATIVO
+      // ==========================================================
+      function playFromMusicas(song) {
+        if (filaAtual.length === 0) {
+          isAutoLibraryQueue = true;
+          const sourceList = libraryList.length > 0 ? libraryList : [song];
+          filaAtual = sourceList.map((s) => buildPlayItemFromSong(s));
+          const startIdx = Math.max(0, filaAtual.findIndex((it) => it.key === song.key));
+          renderBloco();
+          setStageControlsCollapsed(true);
+          switchTab('palco', true);
+          tocarMusicaDaFila(startIdx, true);
+          return;
+        }
+
+        let targetIdx = filaAtual.findIndex(
+          (it) => it.key === song.key || normalizeForSearch(it.title) === normalizeForSearch(song.title)
+        );
+        if (targetIdx === -1) {
+          filaAtual.push(buildPlayItemFromSong(song));
+          targetIdx = filaAtual.length - 1;
+        }
+
+        renderBloco();
+        setStageControlsCollapsed(true);
+        switchTab('palco', true);
+        tocarMusicaDaFila(targetIdx, true);
+      }
+
+      function cancelCountdown() {
+        if (countdownTimer) {
+          clearInterval(countdownTimer);
+          countdownTimer = null;
+        }
+        audio.muted = false;
+        countdownOverlay.classList.remove('active');
+      }
+
+      function clearStageViewers() {
+        if (currentPdfRenderTask) {
+          try {
+            currentPdfRenderTask.cancel();
+          } catch (e) {}
+          currentPdfRenderTask = null;
+        }
+        const ctx = pdfCanvas.getContext('2d');
+        if (ctx) {
+          ctx.clearRect(0, 0, pdfCanvas.width, pdfCanvas.height);
+        }
+        pdfCanvas.style.display = 'none';
+      }
+
+      function showStageEmptyMessage(title, subtitle, showLibraryButton) {
+        currentStageMode = 'empty';
+        clearStageViewers();
+        stageEmpty.style.display = 'flex';
+        stageEmpty.querySelector('h2').textContent = title;
+        stageEmpty.querySelector('p').innerHTML = subtitle;
+        btnGoToMusicas.style.display = showLibraryButton ? 'inline-flex' : 'none';
+      }
+
+      async function drawPdfPageToCanvas(pdfDoc, token) {
+        if (!pdfDoc || token !== stageRenderToken) return;
+
+        try {
+          const page = await pdfDoc.getPage(1);
+          if (token !== stageRenderToken) return;
+
+          if (pdfContainer.clientWidth === 0 || pdfContainer.clientHeight === 0) {
+            await new Promise((resolve) => requestAnimationFrame(resolve));
+            if (token !== stageRenderToken) return;
+          }
+
+          const containerWidth = window.innerWidth || pdfContainer.clientWidth;
+          const containerHeight = window.innerHeight || pdfContainer.clientHeight;
+          if (containerWidth <= 0 || containerHeight <= 0) return;
+
+          // Alta Definição: escala fixa 2.0 sem reduzir via style.width; encaixe via CSS transform
+          const scale = 2.0;
+          const viewport = page.getViewport({ scale });
+
+          pdfCanvas.width = Math.max(1, Math.floor(viewport.width));
+          pdfCanvas.height = Math.max(1, Math.floor(viewport.height));
+          pdfCanvas.style.width = '';
+          pdfCanvas.style.height = '';
+          pdfCanvas.classList.toggle('inverted', isPdfInverted);
+
+          currentStageMode = 'pdf';
+          stageEmpty.style.display = 'none';
+          pdfCanvas.style.display = 'block';
+          applyZoomUI();
+
+          const ctx = pdfCanvas.getContext('2d');
+          ctx.clearRect(0, 0, pdfCanvas.width, pdfCanvas.height);
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+
+          if (currentPdfRenderTask) {
+            try {
+              currentPdfRenderTask.cancel();
+            } catch (e) {}
+          }
+
+          currentPdfRenderTask = page.render({
+            canvasContext: ctx,
+            viewport: viewport,
+            intent: 'print'
+          });
+          await currentPdfRenderTask.promise;
+          if (token === stageRenderToken) {
+            currentPdfRenderTask = null;
+          }
+        } catch (err) {
+          if (err && err.name === 'RenderingCancelledException') return;
+          if (token === stageRenderToken) {
+            showStageEmptyMessage('Erro ao exibir PDF', 'Não foi possível renderizar a página 1 deste arquivo PDF.', false);
+          }
+        }
+      }
+
+      async function limparERenderizarCifra(track) {
+        stageRenderToken++;
+        const token = stageRenderToken;
+
+        clearStageViewers();
+        pdfContainer.scrollTop = 0;
+        pdfContainer.scrollLeft = 0;
+
+        if (currentPdfDoc) {
+          try {
+            currentPdfDoc.destroy();
+          } catch (e) {}
+          currentPdfDoc = null;
+        }
+
+        const lib = track ? findInLibrary(track.key, track.title) : null;
+        const pdfFile = (track && track.pdfFile) || (lib && lib.pdfFile) || null;
+        const pdfUrl = (track && track.pdfUrl) || (lib && lib.pdfUrl) || null;
+        const pdfCapacitorPath = (track && track.pdfCapacitorPath) || (lib && lib.pdfCapacitorPath) || null;
+        const pdfCapacitorDir = (track && track.pdfCapacitorDir) || (lib && lib.pdfCapacitorDir) || null;
+        const title = (track && track.title) || 'Sem título';
+
+        if (!pdfFile && !pdfUrl && !pdfCapacitorPath) {
+          showStageEmptyMessage(
+            title,
+            'Nenhum arquivo PDF pareado para esta música. Tocando apenas o áudio MP3.',
+            false
+          );
+          return;
+        }
+
+        if (!window.pdfjsLib) {
+          showStageEmptyMessage(
+            'PDF.js offline ausente',
+            'Verifique se os arquivos locais ./pdf.min.js e ./pdf.worker.min.js estão na mesma pasta do index.html.',
+            false
+          );
+          return;
+        }
+
+        try {
+          let pdfBytes;
+          if (pdfCapacitorPath) {
+            pdfBytes = await readCapacitorPdfBytes(pdfCapacitorPath, pdfCapacitorDir);
+          } else if (pdfFile) {
+            pdfBytes = new Uint8Array(await pdfFile.arrayBuffer());
+          } else {
+            pdfBytes = new Uint8Array(await fetch(pdfUrl).then((r) => r.arrayBuffer()));
+          }
+          if (token !== stageRenderToken) return;
+
+          const loadingTask = window.pdfjsLib.getDocument({ data: pdfBytes });
+          const pdfDoc = await loadingTask.promise;
+          if (token !== stageRenderToken) {
+            pdfDoc.destroy();
+            return;
+          }
+
+          currentPdfDoc = pdfDoc;
+          await drawPdfPageToCanvas(pdfDoc, token);
+        } catch (err) {
+          if (token === stageRenderToken) {
+            showStageEmptyMessage(
+              'Falha ao abrir PDF',
+              'Não foi possível ler ou renderizar este arquivo PDF no palco.',
+              false
+            );
+          }
+        }
+      }
+
+      async function executeSafeAudioPlay() {
+        audio.muted = false;
+        try {
+          await audio.play();
+        } catch (err) {
+          const retryOnCanPlay = () => {
+            audio.play().catch(() => {
+              updatePlayPauseUI(false);
+            });
+          };
+          audio.addEventListener('canplay', retryOnCanPlay, { once: true });
+        }
+      }
+
+      function iniciarAudioComOuSemContagem(songTitle) {
+        cancelCountdown();
+
+        if (!audio.src) {
+          updatePlayPauseUI(false);
+          return;
+        }
+
+        if (isCountdownEnabled) {
+          try {
+            audio.muted = true;
+            const unlockPromise = audio.play();
+            if (unlockPromise !== undefined) {
+              unlockPromise.then(() => {
+                if (countdownTimer) {
+                  audio.pause();
+                  audio.currentTime = 0;
+                  audio.muted = false;
+                }
+              }).catch(() => {
+                audio.muted = false;
+              });
+            }
+          } catch (e) {
+            audio.muted = false;
+          }
+
+          let remaining = 3;
+          countdownSongTitle.textContent = songTitle;
+          countdownNumber.textContent = String(remaining);
+          countdownOverlay.classList.add('active');
+
+          countdownTimer = setInterval(() => {
+            remaining--;
+            if (remaining > 0) {
+              countdownNumber.textContent = String(remaining);
+            } else {
+              cancelCountdown();
+              executeSafeAudioPlay();
+            }
+          }, 1000);
+        } else {
+          executeSafeAudioPlay();
+        }
+      }
+
+      // ==========================================================
+      // FUNÇÃO CENTRAL ÚNICA DE REPRODUÇÃO E TRANSIÇÃO DE FILA
+      // ==========================================================
+      function tocarMusicaDaFila(index, autoPlay = true) {
+        cancelCountdown();
+
+        if (index < 0 || index >= filaAtual.length) {
+          currentIndex = -1;
+          stageTrackLabel.textContent = 'Nenhuma música na fila';
+          audio.pause();
+          audio.removeAttribute('src');
+          audio.load();
+          updateTransportButtons();
+          updateProgressUI();
+          return;
+        }
+
+        currentIndex = index;
+        const item = filaAtual[currentIndex];
+        const lib = findInLibrary(item.key, item.title);
+        if (lib) {
+          item.key = lib.key;
+          item.title = lib.title;
+          item.mp3Url = lib.mp3Url;
+          item.pdfFile = lib.pdfFile;
+          item.pdfUrl = lib.pdfUrl;
+          item.pdfCapacitorPath = lib.pdfCapacitorPath;
+          item.pdfCapacitorDir = lib.pdfCapacitorDir;
+        }
+
+        const nome = item.title;
+        stageTrackLabel.textContent = `Música ${currentIndex + 1} de ${filaAtual.length} - ${nome}`;
+
+        // Prioridade total: carrega e toca o <audio> nativo imediatamente no primeiro toque
+        audio.pause();
+        if (item.mp3Url) {
+          noAudioNote.classList.remove('visible');
+          audio.src = item.mp3Url;
+          audio.load();
+          if (autoPlay) {
+            iniciarAudioComOuSemContagem(nome);
+          }
+        } else {
+          noAudioNote.classList.add('visible');
+          audio.removeAttribute('src');
+          audio.load();
+        }
+
+        seekBar.value = '0';
+        timeCurrent.textContent = '00:00';
+        timeTotal.textContent = '00:00';
+        bottomProgressFill.style.width = '0%';
+        updatePlayPauseUI(Boolean(autoPlay && item.mp3Url && !isCountdownEnabled));
+        updateTransportButtons();
+        renderBloco();
+
+        // Renderiza o PDF em paralelo sem atrasar o início do playback
+        limparERenderizarCifra(item);
+      }
+
+      function updateTransportButtons() {
+        const hasQueue = filaAtual.length > 0 && currentIndex >= 0;
+        const item = hasQueue ? filaAtual[currentIndex] : null;
+        const hasAudio = Boolean(item && item.mp3Url);
+
+        btnPrev.disabled = !hasQueue || currentIndex <= 0;
+        btnNext.disabled = !hasQueue || currentIndex >= filaAtual.length - 1;
+        btnPlayPause.disabled = !hasAudio;
+        btnStop.disabled = !hasAudio;
+        btnMinus5s.disabled = !hasAudio;
+        seekBar.disabled = !hasAudio;
+      }
+
+      function updatePlayPauseUI(isPlaying) {
+        btnPlayPause.classList.toggle('playing', isPlaying);
+        if (isPlaying) {
+          labelPlayPause.textContent = 'PAUSE';
+          iconPlayPause.innerHTML = '<rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect>';
+        } else {
+          labelPlayPause.textContent = 'PLAY';
+          iconPlayPause.innerHTML = '<polygon points="5 3 19 12 5 21 5 3"></polygon>';
+        }
+      }
+
+      function updateProgressUI() {
+        if (isSeeking) return;
+        const duration = audio.duration;
+        const current = audio.currentTime;
+
+        if (isFinite(duration) && duration > 0) {
+          const pct = Math.max(0, Math.min(100, (current / duration) * 100));
+          seekBar.max = String(duration);
+          seekBar.value = String(current);
+          timeCurrent.textContent = formatTime(current);
+          timeTotal.textContent = formatTime(duration);
+          bottomProgressFill.style.width = pct.toFixed(2) + '%';
+        } else {
+          seekBar.max = '100';
+          seekBar.value = '0';
+          timeCurrent.textContent = '00:00';
+          timeTotal.textContent = '00:00';
+          bottomProgressFill.style.width = '0%';
+        }
+      }
+
+      function togglePlayPause() {
+        if (countdownTimer) {
+          cancelCountdown();
+          return;
+        }
+        if (!audio.src) return;
+
+        if (audio.paused) {
+          const item = filaAtual[currentIndex];
+          const atStart = audio.currentTime < 0.3;
+          if (atStart && item) {
+            iniciarAudioComOuSemContagem(item.title);
+          } else {
+            executeSafeAudioPlay();
+          }
+        } else {
+          audio.pause();
+        }
+      }
+
+      function goToPrevTrack() {
+        if (currentIndex - 1 >= 0) {
+          tocarMusicaDaFila(currentIndex - 1);
+        }
+      }
+
+      function goToNextTrack() {
+        if (currentIndex + 1 < filaAtual.length) {
+          tocarMusicaDaFila(currentIndex + 1);
+        }
+      }
+
+      audio.addEventListener('play', () => {
+        updatePlayPauseUI(true);
+      });
+
+      audio.addEventListener('pause', () => {
+        updatePlayPauseUI(false);
+      });
+
+      audio.addEventListener('loadedmetadata', () => {
+        updateProgressUI();
+        if (currentIndex >= 0 && filaAtual[currentIndex] && isFinite(audio.duration) && audio.duration > 0) {
+          const entry = libraryMap.get(filaAtual[currentIndex].key);
+          if (entry && !entry.duration) {
+            entry.duration = audio.duration;
+            renderLibrary();
+            renderBloco();
+          }
+        }
+      });
+
+      audio.addEventListener('timeupdate', () => {
+        updateProgressUI();
+      });
+
+      // TRANSIÇÃO AUTOMÁTICA DIRETA NO FIM DO ÁUDIO (onended)
+      audio.onended = function () {
+        updatePlayPauseUI(false);
+        if (autoAdvance && currentIndex + 1 < filaAtual.length) {
+          tocarMusicaDaFila(currentIndex + 1);
+        } else if (currentIndex >= filaAtual.length - 1) {
+          exitFullscreenSafe();
+          releaseWakeLock();
+        }
+      };
+
+      btnPlayPause.addEventListener('click', () => {
+        togglePlayPause();
+        btnPlayPause.blur();
+      });
+
+      btnStop.addEventListener('click', () => {
+        cancelCountdown();
+        audio.pause();
+        audio.currentTime = 0;
+        updateProgressUI();
+        updatePlayPauseUI(false);
+        btnStop.blur();
+      });
+
+      btnPrev.addEventListener('click', () => {
+        goToPrevTrack();
+        btnPrev.blur();
+      });
+
+      btnNext.addEventListener('click', () => {
+        goToNextTrack();
+        btnNext.blur();
+      });
+
+      btnMinus5s.addEventListener('click', () => {
+        if (!audio.src || !isFinite(audio.duration) || audio.duration <= 0) return;
+        const target = Math.max(0, audio.duration - 5);
+        audio.currentTime = target;
+        updateProgressUI();
+        if (audio.paused) {
+          executeSafeAudioPlay();
+        }
+        showToast('Saltou para 5s antes do fim');
+        btnMinus5s.blur();
+      });
+
+      btnCancelCountdown.addEventListener('click', () => {
+        cancelCountdown();
+        updatePlayPauseUI(false);
+      });
+
+      seekBar.addEventListener('input', () => {
+        isSeeking = true;
+        const val = Number(seekBar.value);
+        const max = Number(seekBar.max) || 100;
+        timeCurrent.textContent = formatTime(val);
+        bottomProgressFill.style.width = Math.max(0, Math.min(100, (val / max) * 100)).toFixed(2) + '%';
+      });
+
+      seekBar.addEventListener('change', () => {
+        if (audio.src && isFinite(audio.duration)) {
+          audio.currentTime = Number(seekBar.value);
+        }
+        isSeeking = false;
+        seekBar.blur();
+        if (lastControlsTriggerMode === 'touch') {
+          scheduleControlsHide(4000);
+        }
+      });
+
+      btnInvertPdf.addEventListener('click', () => {
+        isPdfInverted = !isPdfInverted;
+        savePrefs();
+        syncStageTogglesUI();
+        btnInvertPdf.blur();
+      });
+
+      btnCountdownToggle.addEventListener('click', () => {
+        isCountdownEnabled = !isCountdownEnabled;
+        savePrefs();
+        syncStageTogglesUI();
+        btnCountdownToggle.blur();
+      });
+
+      btnAutoAdvance.addEventListener('click', () => {
+        autoAdvance = !autoAdvance;
+        savePrefs();
+        syncStageTogglesUI();
+        btnAutoAdvance.blur();
+      });
+
+      btnFullscreen.addEventListener('click', () => {
+        toggleFullscreenSafe();
+        btnFullscreen.blur();
+      });
+
+      function updateZoom(delta) {
+        const next = clampZoom(zoomLevel + delta);
+        if (next === zoomLevel) return;
+        zoomLevel = next;
+        savePrefs();
+        applyZoomUI();
+      }
+
+      btnZoomOut.addEventListener('click', () => {
+        updateZoom(-0.05);
+        btnZoomOut.blur();
+      });
+
+      btnZoomIn.addEventListener('click', () => {
+        updateZoom(0.05);
+        btnZoomIn.blur();
+      });
+
+      // ==========================================================
+      // CONTROLE DE EXIBIÇÃO DA BARRA INFERIOR INVISÍVEL
+      // ==========================================================
+      function clearControlsHideTimer() {
+        if (controlsHideTimer) {
+          clearTimeout(controlsHideTimer);
+          controlsHideTimer = null;
+        }
+      }
+
+      function scheduleControlsHide(delayMs) {
+        clearControlsHideTimer();
+        controlsHideTimer = setTimeout(() => {
+          if (isSeeking) {
+            scheduleControlsHide(delayMs);
+            return;
+          }
+          setStageControlsCollapsed(true);
+        }, delayMs);
+      }
+
+      function setStageControlsCollapsed(collapsed) {
+        controlsCollapsed = collapsed;
+        if (collapsed) {
+          clearControlsHideTimer();
+        }
+        floatingControls.classList.toggle('collapsed', collapsed);
+        stageTrackLabel.classList.toggle('hidden', collapsed);
+        bottomProgressBar.classList.toggle('hidden', !collapsed);
+        bottomHotzone.classList.toggle('inactive', !collapsed);
+      }
+
+      function showStageControls(mode) {
+        lastControlsTriggerMode = mode;
+        setStageControlsCollapsed(false);
+        clearControlsHideTimer();
+        if (mode === 'touch') {
+          scheduleControlsHide(4000);
+        }
+      }
+
+      bottomHotzone.addEventListener('touchstart', (e) => {
+        lastTouchTimestamp = Date.now();
+        e.preventDefault();
+        showStageControls('touch');
+      }, { passive: false });
+
+      bottomHotzone.addEventListener('click', () => {
+        if (Date.now() - lastTouchTimestamp < 600) return;
+        showStageControls('touch');
+      });
+
+      bottomHotzone.addEventListener('mouseenter', () => {
+        if (Date.now() - lastTouchTimestamp < 600) return;
+        showStageControls('mouse');
+      });
+
+      bottomHotzone.addEventListener('mousemove', () => {
+        if (Date.now() - lastTouchTimestamp < 600) return;
+        if (controlsCollapsed) {
+          showStageControls('mouse');
+        } else if (lastControlsTriggerMode === 'mouse') {
+          clearControlsHideTimer();
+        }
+      });
+
+      floatingControls.addEventListener('mouseenter', () => {
+        if (Date.now() - lastTouchTimestamp < 600) return;
+        lastControlsTriggerMode = 'mouse';
+        clearControlsHideTimer();
+      });
+
+      floatingControls.addEventListener('mousemove', () => {
+        if (Date.now() - lastTouchTimestamp < 600) return;
+        if (lastControlsTriggerMode === 'mouse') {
+          clearControlsHideTimer();
+        }
+      });
+
+      floatingControls.addEventListener('mouseleave', () => {
+        if (Date.now() - lastTouchTimestamp < 600) return;
+        if (!controlsCollapsed) {
+          scheduleControlsHide(2000);
+        }
+      });
+
+      floatingControls.addEventListener('touchstart', () => {
+        lastTouchTimestamp = Date.now();
+        lastControlsTriggerMode = 'touch';
+        if (!controlsCollapsed) {
+          scheduleControlsHide(4000);
+        }
+      }, { passive: true });
+
+      floatingControls.addEventListener('click', (e) => {
+        if (e.target && e.target.closest('#btnCollapseControls')) return;
+        if (lastControlsTriggerMode === 'touch' && !controlsCollapsed) {
+          scheduleControlsHide(4000);
+        }
+      });
+
+      btnCollapseControls.addEventListener('click', () => {
+        setStageControlsCollapsed(true);
+        exitFullscreenSafe();
+        btnCollapseControls.blur();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (activeTab !== 'palco') return;
+
+        const target = e.target;
+        if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
+          if (target.id !== 'seekBar') return;
+        }
+
+        if (e.code === 'Space' || e.key === ' ') {
+          e.preventDefault();
+          togglePlayPause();
+        } else if (e.code === 'ArrowRight' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          goToNextTrack();
+        } else if (e.code === 'ArrowLeft' || e.key === 'ArrowLeft') {
+          e.preventDefault();
+          goToPrevTrack();
+        }
+      });
+
+      pdfContainer.addEventListener('click', () => {
+        if (activeTab === 'palco' && !sidebarCollapsed) {
+          setSidebarCollapsed(true);
+        }
+      });
+
+      // Reajusta a escala do canvas automaticamente quando a janela redimensiona ou gira
+      function schedulePdfRefit() {
+        if (activeTab !== 'palco' || currentStageMode !== 'pdf' || !currentPdfDoc) return;
+        if (resizeTimer) clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          if (activeTab === 'palco' && currentStageMode === 'pdf' && currentPdfDoc) {
+            drawPdfPageToCanvas(currentPdfDoc, stageRenderToken);
+          }
+        }, 90);
+      }
+
+      window.addEventListener('resize', schedulePdfRefit);
+      window.addEventListener('orientationchange', schedulePdfRefit);
+      if ('ResizeObserver' in window) {
+        const ro = new ResizeObserver(() => schedulePdfRefit());
+        ro.observe(pdfContainer);
+      }
+
+      // ==========================================================
+      // INICIALIZAÇÃO
+      // ==========================================================
+      async function init() {
+        loadPrefs();
+        syncStageTogglesUI();
+        updateFullscreenBtnUI();
+        setStageControlsCollapsed(true);
+        renderCategoryFilters();
+        renderLibrary();
+        renderBloco();
+        renderSavedBlocos();
+        updateTransportButtons();
+        registerOfflineSupport();
+
+        if (getCapacitorFilesystem()) {
+          updateReconnectButtonUI();
+          await loadFromCapacitorRepertorio(true);
+        } else {
+          savedDirHandle = await loadDirectoryHandleFromIdb();
+          updateReconnectButtonUI();
+        }
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
