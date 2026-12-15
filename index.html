@@ -14,24 +14,47 @@
       --bg-canvas: #08090d;
       --bg-surface: #11131b;
       --bg-elevated: #181b26;
-      --bg-hover: #202433;
+      --bg-hover: #212534;
       --border-hairline: #252a38;
       --border-strong: #353c50;
       --text-primary: #f4f5f7;
       --text-secondary: #a1a8b8;
-      --text-muted: #6c7486;
+      --text-muted: #6e7689;
       --accent: #f59e0b;
       --accent-hover: #fbbf24;
       --accent-text: #090a0f;
       --accent-soft: rgba(245, 158, 11, 0.14);
       --success: #10b981;
-      --success-soft: rgba(16, 185, 129, 0.14);
+      --success-strong: #059669;
+      --success-soft: rgba(16, 185, 129, 0.16);
       --danger: #ef4444;
       --danger-soft: rgba(239, 68, 68, 0.14);
+      --drawer-bg: rgba(15, 17, 25, 0.97);
       --radius-sm: 8px;
       --radius-md: 12px;
       --radius-lg: 16px;
-      --sidebar-width: 78px;
+    }
+
+    html.theme-light {
+      --bg-canvas: #f3f4f7;
+      --bg-surface: #ffffff;
+      --bg-elevated: #eaedf2;
+      --bg-hover: #dfe3ec;
+      --border-hairline: #dce0ea;
+      --border-strong: #c0c7d6;
+      --text-primary: #111520;
+      --text-secondary: #4b556b;
+      --text-muted: #6c758c;
+      --accent: #d97706;
+      --accent-hover: #b45309;
+      --accent-text: #ffffff;
+      --accent-soft: rgba(217, 119, 6, 0.14);
+      --success: #059669;
+      --success-strong: #047857;
+      --success-soft: rgba(5, 150, 105, 0.14);
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.12);
+      --drawer-bg: rgba(255, 255, 255, 0.97);
     }
 
     *, *::before, *::after {
@@ -93,218 +116,136 @@
     }
 
     /* =====================================================
-       APP SHELL: SIDEBAR ESQUERDA + ÁREA PRINCIPAL 100% ALTURA
+       SHELL PRINCIPAL DE DUAS TELAS (SELEÇÃO / PALCO)
        ===================================================== */
     .app-shell {
-      display: flex;
-      flex-direction: row;
       width: 100%;
       height: 100%;
       height: 100dvh;
-      background: var(--bg-canvas);
       position: relative;
       overflow: hidden;
+      background: var(--bg-canvas);
     }
 
-    /* Barra Lateral Esquerda Flutuante (Sobreposta e Recolhível — não empurra o Palco) */
-    .side-nav {
-      position: fixed;
-      left: 0;
-      top: 0;
-      bottom: 0;
-      width: var(--sidebar-width);
+    .screen {
+      display: none;
+      width: 100%;
       height: 100%;
-      height: 100dvh;
-      background: rgba(17, 19, 27, 0.96);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border-right: 1px solid var(--border-hairline);
-      box-shadow: 6px 0 28px rgba(0, 0, 0, 0.6);
-      display: flex;
       flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    /* Barra discreta no topo da Seleção quando há música tocando em segundo plano */
+    .now-playing-banner {
+      display: none;
       align-items: center;
       justify-content: space-between;
-      padding: 12px 6px;
       gap: 12px;
-      z-index: 50;
-      transform: translateX(0);
-      transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease;
-      overflow: hidden;
-    }
-
-    .side-nav.collapsed {
-      transform: translateX(-100%);
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    .side-brand {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid var(--border-hairline);
-      width: 100%;
-    }
-
-    .brand-icon {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      background: var(--accent-soft);
-      color: var(--accent);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .brand-mini-label {
-      font-size: 10px;
-      font-weight: 700;
-      color: var(--text-secondary);
-      letter-spacing: 0.02em;
-    }
-
-    .nav-tabs {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      width: 100%;
-      flex: 1;
-      justify-content: flex-start;
-      padding-top: 4px;
-    }
-
-    .nav-tab {
-      width: 100%;
-      min-height: 62px;
-      padding: 8px 4px;
-      border-radius: var(--radius-md);
-      flex-direction: column;
-      gap: 4px;
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--text-secondary);
-      position: relative;
-    }
-
-    .nav-tab:hover {
+      padding: 10px 16px;
       background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border-strong);
       color: var(--text-primary);
+      flex-shrink: 0;
+      z-index: 20;
     }
 
-    .nav-tab.active {
+    .now-playing-banner.visible {
+      display: flex;
+    }
+
+    .now-playing-info {
+      min-width: 0;
+      flex: 1;
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn-return-stage {
+      min-height: 40px;
+      padding: 0 14px;
+      border-radius: var(--radius-sm);
       background: var(--accent);
       color: var(--accent-text);
-    }
-
-    .nav-count {
-      font-variant-numeric: tabular-nums;
-      font-size: 10px;
+      font-size: 13px;
       font-weight: 700;
-      opacity: 0.9;
     }
 
-    .btn-collapse-sidebar {
-      width: 100%;
-      min-height: 48px;
-      padding: 6px 4px;
-      border-radius: var(--radius-md);
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-strong);
-      color: var(--text-secondary);
-      flex-direction: column;
-      gap: 3px;
-      font-size: 10px;
-      font-weight: 600;
+    .btn-return-stage:hover {
+      background: var(--accent-hover);
     }
 
-    .btn-collapse-sidebar:hover {
-      color: var(--text-primary);
-      background: var(--bg-hover);
-    }
-
-    /* Área de toque 100% invisível (24px na borda esquerda) quando o menu lateral está oculto */
-    .left-edge-trigger {
-      position: fixed;
-      left: 0;
-      top: 0;
-      bottom: 0;
-      width: 24px;
-      height: 100%;
-      height: 100dvh;
-      z-index: 45;
-      background: transparent;
-      border: none;
-      padding: 0;
-      margin: 0;
-      display: none;
-      touch-action: pan-y;
-    }
-
-    .left-edge-trigger.visible {
-      display: block;
-    }
-
-    /* Área Principal de Conteúdo (sempre 100% da largura da tela) */
-    .views-container {
-      width: 100%;
-      min-width: 0;
-      min-height: 0;
-      height: 100%;
-      position: relative;
-      display: flex;
-      flex-direction: column;
-    }
-
-    .view-panel {
-      display: none;
-      flex: 1;
-      min-width: 0;
-      min-height: 0;
-      width: 100%;
-      height: 100%;
-      flex-direction: column;
-    }
-
-    .view-panel.active {
-      display: flex;
-    }
-
-    /* Biblioteca & Meu Bloco (Otimizado para Tablet Retrato) */
-    .scroll-pane {
+    /* Área de rolagem da Tela Principal */
+    .main-scroll {
       flex: 1;
       min-height: 0;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
       padding: 16px;
-      transition: padding-left 200ms cubic-bezier(0.16, 1, 0.3, 1);
     }
 
-    .side-nav:not(.collapsed) ~ .views-container #viewMusicas .scroll-pane,
-    .side-nav:not(.collapsed) ~ .views-container #viewBloco .scroll-pane {
-      padding-left: calc(var(--sidebar-width) + 16px);
+    .main-scroll.with-selection-bar {
+      padding-bottom: 104px;
     }
 
-    .portrait-container {
+    .main-container {
       width: 100%;
-      max-width: 780px;
+      max-width: 960px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 16px;
-      padding-bottom: 32px;
+      gap: 14px;
     }
 
-    .panel-toolbar {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
+    /* 3 Modos Principais no Topo */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .mode-btn {
+      min-height: 58px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+      font-size: 15px;
+      font-weight: 700;
+      flex-direction: row;
+      justify-content: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mode-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .mode-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+
+    /* Bloco de Filtros e Busca */
+    .context-panel {
       background: var(--bg-surface);
       border: 1px solid var(--border-hairline);
       border-radius: var(--radius-lg);
       padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
 
     .toolbar-row {
@@ -315,9 +256,16 @@
       flex-wrap: wrap;
     }
 
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
     .section-title {
       margin: 0;
-      font-size: 19px;
+      font-size: 18px;
       font-weight: 700;
       letter-spacing: -0.01em;
     }
@@ -327,106 +275,50 @@
       color: var(--text-secondary);
       display: flex;
       align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Filtros de Subpastas */
+    .subfolder-bar {
+      display: flex;
+      align-items: center;
       gap: 8px;
       flex-wrap: wrap;
     }
 
-    .folder-actions-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .btn-reconnect-big {
-      width: 100%;
-      min-height: 54px;
-      padding: 10px 18px;
-      border-radius: var(--radius-md);
-      background: var(--success-soft);
-      border: 1px solid rgba(16, 185, 129, 0.45);
-      color: #34d399;
-      font-weight: 800;
-      font-size: 16px;
-      justify-content: center;
-    }
-
-    .btn-reconnect-big:hover:not(:disabled) {
-      background: rgba(16, 185, 129, 0.22);
-    }
-
-    .btn-compact-secondary {
-      min-height: 44px;
+    .filter-btn {
+      min-height: 40px;
       padding: 0 14px;
-      border-radius: var(--radius-md);
+      border-radius: var(--radius-sm);
       background: var(--bg-elevated);
-      border: 1px solid var(--border-strong);
-      color: var(--text-primary);
-      font-weight: 600;
-      font-size: 13px;
-    }
-
-    .btn-compact-secondary:hover:not(:disabled) {
-      background: var(--bg-hover);
-    }
-
-    .category-filters {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .filter-chip {
-      min-height: 36px;
-      padding: 0 13px;
-      border-radius: 999px;
-      background: var(--bg-canvas);
       border: 1px solid var(--border-strong);
       color: var(--text-secondary);
       font-size: 13px;
       font-weight: 600;
     }
 
-    .filter-chip:hover {
+    .filter-btn:hover {
       background: var(--bg-hover);
       color: var(--text-primary);
     }
 
-    .filter-chip.active {
+    .filter-btn.active {
       background: var(--accent);
       border-color: var(--accent);
       color: var(--accent-text);
       font-weight: 700;
     }
 
-    .btn-remove-inline {
-      min-width: 40px;
-      min-height: 44px;
-      padding: 0 10px;
-      border-radius: var(--radius-md);
-      background: transparent;
-      border: 1px solid var(--border-hairline);
-      color: var(--text-muted);
-      font-size: 14px;
-      font-weight: 700;
-    }
-
-    .btn-remove-inline:hover:not(:disabled) {
-      background: var(--danger-soft);
-      border-color: rgba(239, 68, 68, 0.4);
-      color: #f87171;
-    }
-
-    /* Buttons */
+    /* Botões Genéricos */
     .btn-primary {
-      min-height: 48px;
+      min-height: 46px;
       padding: 0 18px;
       border-radius: var(--radius-md);
       background: var(--accent);
       color: var(--accent-text);
       font-weight: 700;
-      font-size: 15px;
+      font-size: 14px;
     }
 
     .btn-primary:hover:not(:disabled) {
@@ -453,14 +345,14 @@
       padding: 0 16px;
       border-radius: var(--radius-md);
       background: var(--success-soft);
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      color: #34d399;
-      font-weight: 600;
+      border: 1px solid rgba(16, 185, 129, 0.42);
+      color: var(--success);
+      font-weight: 700;
       font-size: 14px;
     }
 
     .btn-success:hover:not(:disabled) {
-      background: rgba(16, 185, 129, 0.22);
+      background: rgba(16, 185, 129, 0.24);
     }
 
     .btn-danger-ghost {
@@ -470,34 +362,17 @@
       border-radius: var(--radius-md);
       background: transparent;
       border: 1px solid var(--border-hairline);
-      color: #f87171;
+      color: var(--danger);
       font-weight: 600;
       font-size: 13px;
     }
 
     .btn-danger-ghost:hover:not(:disabled) {
       background: var(--danger-soft);
-      border-color: rgba(239, 68, 68, 0.4);
+      border-color: rgba(239, 68, 68, 0.42);
     }
 
-    .btn-icon {
-      min-width: 44px;
-      min-height: 44px;
-      padding: 0 10px;
-      border-radius: var(--radius-sm);
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-hairline);
-      color: var(--text-primary);
-      font-size: 13px;
-      font-weight: 600;
-    }
-
-    .btn-icon:hover:not(:disabled) {
-      background: var(--bg-hover);
-      border-color: var(--border-strong);
-    }
-
-    /* Search Input */
+    /* Busca Instantânea */
     .search-box {
       position: relative;
       display: flex;
@@ -546,31 +421,155 @@
       display: inline-flex;
     }
 
-    /* List Cards */
-    .list-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .song-card {
+    /* Cabeçalho da Lista Visível (com ▶ Tocar Pasta/Bloco e 🔀 Embaralhar) */
+    .list-header-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 14px 16px;
+      flex-wrap: wrap;
+      padding: 12px 16px;
       background: var(--bg-surface);
       border: 1px solid var(--border-hairline);
       border-radius: var(--radius-md);
     }
 
-    .song-card:hover {
+    .list-header-meta {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .list-header-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .list-header-sub {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .list-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Cartões de Blocos Salvos */
+    .blocks-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .block-card {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .block-card.checked {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .block-card-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+    }
+
+    .block-select-area {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex: 1;
+      cursor: pointer;
+    }
+
+    .block-preview-list {
+      border-top: 1px solid var(--border-hairline);
+      padding: 10px 14px 12px;
+      background: var(--bg-surface);
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .block-preview-list.open {
+      display: flex;
+    }
+
+    .block-preview-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      padding: 3px 0;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .block-preview-row:last-child {
+      border-bottom: none;
+    }
+
+    /* Lista de Músicas */
+    .song-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .song-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+    }
+
+    .song-row:hover {
       border-color: var(--border-strong);
     }
 
-    .song-card.active-track {
+    .song-row.selected-row {
+      border-color: var(--success);
+      background: var(--success-soft);
+    }
+
+    .song-row.playing-row {
       border-color: var(--accent);
-      background: rgba(245, 158, 11, 0.08);
+    }
+
+    .song-row.excluded-row {
+      opacity: 0.52;
+    }
+
+    .btn-row-play {
+      min-width: 46px;
+      min-height: 46px;
+      border-radius: var(--radius-sm);
+      background: var(--accent);
+      color: var(--accent-text);
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .btn-row-play:hover:not(:disabled) {
+      background: var(--accent-hover);
     }
 
     .song-info {
@@ -578,7 +577,8 @@
       flex: 1;
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 2px;
+      cursor: pointer;
     }
 
     .song-title {
@@ -595,7 +595,7 @@
       color: var(--text-secondary);
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex-wrap: wrap;
     }
 
@@ -609,63 +609,67 @@
       font-weight: 600;
     }
 
-    .song-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
+    .in-block-text {
+      color: var(--success);
+      font-weight: 700;
     }
 
-    .order-num {
-      width: 34px;
-      height: 34px;
+    /* Caixinha de Seleção Grande Numerada (1, 2, 3...) */
+    .big-check-btn {
+      min-width: 48px;
+      min-height: 48px;
+      padding: 0 10px;
       border-radius: var(--radius-sm);
       background: var(--bg-elevated);
-      border: 1px solid var(--border-hairline);
+      border: 2px solid var(--border-strong);
+      color: var(--text-secondary);
+      font-size: 17px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .big-check-btn:hover {
+      border-color: var(--success);
+      color: var(--text-primary);
+    }
+
+    .big-check-btn.checked {
+      background: var(--success);
+      border-color: var(--success);
+      color: #ffffff;
+    }
+
+    .big-check-btn.accent-checked {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .reorder-group {
       display: flex;
       align-items: center;
-      justify-content: center;
-      font-weight: 700;
-      font-size: 14px;
-      color: var(--accent);
+      gap: 6px;
       flex-shrink: 0;
     }
 
-    /* Saved Blocos */
-    .saved-section {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-hairline);
-      border-radius: var(--radius-lg);
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
+    .btn-order {
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      font-size: 15px;
+      font-weight: 700;
     }
 
-    .save-form {
-      display: flex;
-      gap: 10px;
-      align-items: stretch;
-    }
-
-    .save-form .text-input {
-      flex: 1;
-    }
-
-    .saved-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 12px 14px;
-      background: var(--bg-canvas);
-      border: 1px solid var(--border-hairline);
-      border-radius: var(--radius-md);
+    .btn-order:hover:not(:disabled) {
+      background: var(--bg-hover);
     }
 
     .empty-state {
       text-align: center;
-      padding: 44px 20px;
+      padding: 38px 20px;
       background: var(--bg-surface);
       border: 1px dashed var(--border-strong);
       border-radius: var(--radius-lg);
@@ -684,15 +688,72 @@
 
     .empty-state p {
       margin: 0;
-      max-width: 420px;
+      max-width: 460px;
       font-size: 14px;
       color: var(--text-secondary);
     }
 
+    /* Barra Verde Flutuante de Seleção Múltipla */
+    .selection-floating-bar {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: calc(12px + env(safe-area-inset-bottom));
+      z-index: 40;
+      max-width: 936px;
+      margin: 0 auto;
+      background: #065f46;
+      border: 1px solid #10b981;
+      border-radius: var(--radius-lg);
+      padding: 10px 12px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    }
+
+    .selection-floating-bar.visible {
+      display: flex;
+    }
+
+    .btn-sel-action {
+      min-height: 46px;
+      padding: 0 14px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      flex: 1;
+    }
+
+    .btn-sel-action:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    .btn-sel-action.primary {
+      background: #10b981;
+      border-color: #34d399;
+      color: #042219;
+      font-weight: 800;
+    }
+
+    .btn-sel-action.primary:hover {
+      background: #34d399;
+    }
+
+    .btn-sel-action.clear {
+      flex: 0 0 auto;
+      background: rgba(0, 0, 0, 0.25);
+    }
+
     /* =====================================================
-       PALCO (STAGE VIEW) — 100% LARGURA/ALTURA + FLUTUANTES
+       TELA DE PALCO (100% LIMPA) + MENU OCULTO + CONTROLES
        ===================================================== */
-    .stage-panel {
+    .stage-screen {
       position: relative;
       width: 100%;
       height: 100%;
@@ -700,7 +761,6 @@
       overflow: hidden;
     }
 
-    /* PDF ocupa 100vw x 100vh absolutos ancorado no canto superior esquerdo */
     .pdf-stage-viewport {
       position: fixed;
       top: 0;
@@ -742,153 +802,62 @@
       gap: 14px;
       padding: 24px;
       text-align: center;
-      color: var(--text-secondary);
+      color: #a1a8b8;
     }
 
     .stage-empty h2 {
       margin: 0;
       font-size: 20px;
-      color: var(--text-primary);
+      color: #f4f5f7;
     }
 
-    /* Etiqueta Flutuante Discreta e Semitransparente no Canto Superior Esquerdo */
-    .stage-track-badge {
-      position: absolute;
-      top: 8px;
-      left: 8px;
-      z-index: 30;
-      max-width: calc(100% - 16px);
-      padding: 5px 10px;
-      border-radius: var(--radius-sm);
-      background: rgba(14, 16, 23, 0.72);
+    /* Menu Oculto no Canto Superior Esquerdo (100% invisível até ser tocado) */
+    .stage-hidden-menu-trigger {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 72px;
+      height: 72px;
+      z-index: 46;
+      background: transparent;
+      border: none;
+      opacity: 0;
+    }
+
+    /* Faixa discreta nos últimos 10 segundos */
+    .next-up-banner {
+      position: fixed;
+      left: 16px;
+      right: 16px;
+      bottom: 12px;
+      max-width: 680px;
+      margin: 0 auto;
+      z-index: 33;
+      padding: 8px 14px;
+      border-radius: var(--radius-md);
+      background: rgba(14, 16, 24, 0.78);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
-      border: 1px solid rgba(53, 60, 80, 0.55);
-      font-size: 13px;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #f4f5f7;
+      font-size: 14px;
       font-weight: 700;
-      color: rgba(244, 245, 247, 0.94);
+      text-align: center;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
       pointer-events: none;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-      transition: opacity 180ms ease, transform 180ms ease;
-    }
-
-    .stage-track-badge.hidden {
       opacity: 0;
-      transform: translateY(-8px);
+      transform: translateY(8px);
+      transition: opacity 200ms ease, transform 200ms ease;
     }
 
-    .stage-toggles {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      width: 100%;
+    .next-up-banner.visible {
+      opacity: 1;
+      transform: translateY(0);
     }
 
-    .toggle-btn {
-      min-height: 42px;
-      padding: 0 10px;
-      border-radius: var(--radius-sm);
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-strong);
-      color: var(--text-secondary);
-      font-size: 12px;
-      font-weight: 600;
-      flex: 1;
-      min-width: 96px;
-    }
-
-    .toggle-btn.on {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-      color: var(--accent-hover);
-    }
-
-    .toggle-btn.on-green {
-      background: var(--success-soft);
-      border-color: var(--success);
-      color: #34d399;
-    }
-
-    .zoom-group {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      background: var(--bg-canvas);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-sm);
-      padding: 2px;
-      flex-shrink: 0;
-    }
-
-    .btn-zoom {
-      min-height: 36px;
-      padding: 0 10px;
-      border-radius: 6px;
-      background: var(--bg-elevated);
-      color: var(--text-primary);
-      font-size: 12px;
-      font-weight: 700;
-    }
-
-    .btn-zoom:hover:not(:disabled) {
-      background: var(--bg-hover);
-    }
-
-    .zoom-value {
-      min-width: 44px;
-      text-align: center;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--accent-hover);
-    }
-
-    /* Sobreposição de Contagem 3, 2, 1 */
-    .countdown-overlay {
-      position: absolute;
-      inset: 0;
-      z-index: 50;
-      background: rgba(6, 7, 11, 0.88);
-      backdrop-filter: blur(8px);
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 18px;
-      padding: 24px;
-      text-align: center;
-    }
-
-    .countdown-overlay.active {
-      display: flex;
-    }
-
-    .countdown-song {
-      font-size: 20px;
-      font-weight: 700;
-      color: var(--text-primary);
-      max-width: 90%;
-    }
-
-    .countdown-number {
-      font-size: clamp(96px, 24vw, 172px);
-      font-weight: 800;
-      line-height: 1;
-      color: var(--accent);
-      font-variant-numeric: tabular-nums;
-      animation: pulseTick 0.9s ease-out infinite;
-    }
-
-    @keyframes pulseTick {
-      0% { transform: scale(1.14); opacity: 0.7; }
-      40% { transform: scale(1); opacity: 1; }
-      100% { transform: scale(0.96); opacity: 0.92; }
-    }
-
-    /* Posicionamento fixo na base ocupando 100% da largura da tela */
+    /* Linha tênue de progresso na borda inferior */
     .stage-bottom-fixed {
       position: fixed;
       left: 0;
@@ -898,14 +867,12 @@
       transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease;
     }
 
-    /* Linha tênue de progresso (5px) sempre visível quando controles estão ocultos */
     .bottom-progress-bar {
       height: 5px;
       z-index: 34;
-      background: rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.14);
       pointer-events: none;
       opacity: 1;
-      transition: opacity 180ms ease, left 180ms cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .bottom-progress-bar.hidden {
@@ -915,13 +882,12 @@
     .bottom-progress-fill {
       height: 100%;
       width: 0%;
-      background: linear-gradient(90deg, var(--accent), var(--accent-hover));
+      background: linear-gradient(90deg, #f59e0b, #fbbf24);
       transition: width 120ms linear;
     }
 
-    /* Área sensível (~60px) na borda inferior para revelar controles no hover ou toque */
     .bottom-hotzone {
-      height: 62px;
+      height: 64px;
       z-index: 35;
       background: transparent;
       cursor: pointer;
@@ -932,25 +898,43 @@
       pointer-events: none;
     }
 
-    /* Barra Flutuante e Recolhível na Parte Inferior (position: fixed; bottom: 0) */
+    /* Barra Inferior do Palco */
     .floating-controls {
       z-index: 40;
       background: rgba(17, 19, 27, 0.94);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
-      border-top: 1px solid var(--border-strong);
+      border-top: 1px solid #353c50;
       border-radius: var(--radius-lg) var(--radius-lg) 0 0;
       padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
       display: flex;
       flex-direction: column;
       gap: 10px;
       box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.72);
+      color: #f4f5f7;
     }
 
     .floating-controls.collapsed {
       transform: translateY(105%);
       opacity: 0;
       pointer-events: none;
+    }
+
+    .stage-track-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #e5e7eb;
+    }
+
+    .stage-track-name {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .progress-row {
@@ -962,7 +946,7 @@
     .time-label {
       font-size: 13px;
       font-weight: 600;
-      color: var(--text-secondary);
+      color: #a1a8b8;
       min-width: 44px;
     }
 
@@ -975,7 +959,7 @@
       -webkit-appearance: none;
       appearance: none;
       height: 8px;
-      background: var(--bg-hover);
+      background: #252a38;
       border-radius: 999px;
       outline: none;
       cursor: pointer;
@@ -987,7 +971,7 @@
       width: 22px;
       height: 22px;
       border-radius: 50%;
-      background: var(--accent);
+      background: #f59e0b;
       border: 2px solid #090a0f;
       cursor: pointer;
     }
@@ -996,115 +980,334 @@
       width: 22px;
       height: 22px;
       border-radius: 50%;
-      background: var(--accent);
+      background: #f59e0b;
       border: 2px solid #090a0f;
       cursor: pointer;
     }
 
-    .transport-row {
+    .stage-controls-row {
       display: flex;
       align-items: center;
-      justify-content: space-between;
       gap: 8px;
       flex-wrap: wrap;
     }
 
-    .transport-main {
-      display: flex;
-      align-items: center;
-      gap: 8px;
+    .btn-stage {
+      min-height: 46px;
+      padding: 0 14px;
+      border-radius: var(--radius-md);
+      background: #181b26;
+      border: 1px solid #353c50;
+      color: #f4f5f7;
+      font-size: 13px;
+      font-weight: 700;
       flex: 1;
     }
 
-    .btn-transport {
-      min-height: 48px;
+    .btn-stage:hover:not(:disabled) {
+      background: #252a38;
+    }
+
+    .btn-stage.play-main {
+      background: #f59e0b;
+      border-color: #f59e0b;
+      color: #090a0f;
+      font-weight: 800;
+      flex: 1.3;
+    }
+
+    .btn-stage.play-main.playing {
+      background: #10b981;
+      border-color: #10b981;
+      color: #042219;
+    }
+
+    .btn-stage.active-toggle {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: #f59e0b;
+      color: #fbbf24;
+    }
+
+    .zoom-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #0b0c10;
+      border: 1px solid #353c50;
+      border-radius: var(--radius-md);
+      padding: 3px;
+      flex-shrink: 0;
+    }
+
+    .btn-zoom {
+      min-height: 40px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      background: #181b26;
+      color: #f4f5f7;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .btn-zoom:hover:not(:disabled) {
+      background: #252a38;
+    }
+
+    .zoom-value {
+      min-width: 46px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #fbbf24;
+    }
+
+    /* Sobreposição Contagem 3, 2, 1 */
+    .countdown-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(6, 7, 11, 0.88);
+      backdrop-filter: blur(8px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding: 24px;
+      text-align: center;
+      color: #f4f5f7;
+    }
+
+    .countdown-overlay.active {
+      display: flex;
+    }
+
+    .countdown-song {
+      font-size: 20px;
+      font-weight: 700;
+      max-width: 90%;
+    }
+
+    .countdown-number {
+      font-size: clamp(96px, 24vw, 172px);
+      font-weight: 800;
+      line-height: 1;
+      color: #f59e0b;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Gaveta Lateral do Menu Oculto no Palco */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 54;
+      background: rgba(0, 0, 0, 0.62);
+      backdrop-filter: blur(4px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 200ms ease;
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .stage-drawer {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: min(360px, 88vw);
+      z-index: 55;
+      background: var(--drawer-bg);
+      border-right: 1px solid var(--border-strong);
+      box-shadow: 12px 0 40px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      transform: translateX(-104%);
+      transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+      color: var(--text-primary);
+    }
+
+    .stage-drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .drawer-nav {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .drawer-nav-btn {
+      min-height: 46px;
       padding: 0 14px;
       border-radius: var(--radius-md);
       background: var(--bg-elevated);
       border: 1px solid var(--border-strong);
       color: var(--text-primary);
-      font-weight: 700;
-      font-size: 13px;
-      flex: 1;
-    }
-
-    .btn-transport:hover:not(:disabled) {
-      background: var(--bg-hover);
-    }
-
-    .btn-play-main {
-      min-height: 48px;
-      padding: 0 20px;
-      border-radius: var(--radius-md);
-      background: var(--accent);
-      color: var(--accent-text);
-      font-weight: 800;
       font-size: 14px;
-      flex: 1.35;
-    }
-
-    .btn-play-main.playing {
-      background: var(--success);
-      color: #051b14;
-    }
-
-    .btn-stop {
-      min-height: 48px;
-      padding: 0 14px;
-      border-radius: var(--radius-md);
-      background: var(--danger-soft);
-      border: 1px solid rgba(239, 68, 68, 0.35);
-      color: #fca5a5;
       font-weight: 700;
-      font-size: 13px;
+      justify-content: flex-start;
     }
 
-    .transport-utils {
+    .drawer-nav-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .drawer-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 14px 16px 24px;
+    }
+
+    .drawer-section {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .drawer-section.active {
+      display: flex;
+    }
+
+    .queue-jump-item {
+      width: 100%;
+      min-height: 48px;
+      padding: 8px 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-primary);
+      justify-content: flex-start;
+      text-align: left;
+      gap: 10px;
+    }
+
+    .queue-jump-item.current {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .queue-jump-title {
+      min-width: 0;
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    /* Controles em ⚙️ Ajustes */
+    .setting-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .setting-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .segmented-row {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
 
-    .btn-util {
-      min-height: 48px;
-      padding: 0 12px;
-      border-radius: var(--radius-md);
-      background: var(--bg-canvas);
+    .seg-btn {
+      flex: 1;
+      min-height: 40px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
       border: 1px solid var(--border-strong);
       color: var(--text-secondary);
-      font-weight: 600;
       font-size: 13px;
+      font-weight: 700;
     }
 
-    .btn-util:hover:not(:disabled) {
-      color: var(--text-primary);
-      background: var(--bg-hover);
+    .seg-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-text);
     }
 
-    /* Botão de reabertura removido: área sensível inferior + linha de progresso controlam a exibição */
-
-    .no-audio-note {
-      font-size: 12px;
-      color: var(--accent);
-      font-weight: 600;
-      text-align: center;
+    /* Modal Customizado (Salvar Bloco / Confirmar) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
       display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
     }
 
-    .no-audio-note.visible {
-      display: block;
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .modal-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
     }
 
     .toast {
       position: fixed;
-      top: 14px;
+      top: 16px;
       left: 50%;
       transform: translateX(-50%) translateY(-10px);
-      z-index: 80;
+      z-index: 90;
       background: var(--bg-elevated);
       border: 1px solid var(--border-strong);
       color: var(--text-primary);
-      padding: 10px 16px;
+      padding: 10px 18px;
       border-radius: var(--radius-md);
       font-size: 14px;
       font-weight: 600;
@@ -1120,308 +1323,335 @@
     }
 
     @media (max-width: 640px) {
-      :root {
-        --sidebar-width: 68px;
+      .mode-grid {
+        grid-template-columns: 1fr;
       }
-      .stage-toggles {
-        gap: 6px;
+      .mode-btn {
+        min-height: 50px;
       }
-      .toggle-btn {
-        min-height: 40px;
-        padding: 0 8px;
-        font-size: 11px;
+      .selection-floating-bar {
+        left: 8px;
+        right: 8px;
       }
-      .song-card {
-        flex-direction: column;
-        align-items: stretch;
-      }
-      .song-actions {
-        justify-content: flex-end;
-      }
-      .transport-row {
-        flex-direction: column;
-        align-items: stretch;
-      }
-      .transport-utils {
-        justify-content: space-between;
-      }
-      .transport-utils .btn-util {
-        flex: 1;
-      }
-      .save-form {
-        flex-direction: column;
+      .btn-sel-action {
+        min-width: 44%;
       }
     }
   </style>
 </head>
 <body>
   <div class="app-shell">
-    <!-- MENU LATERAL ESQUERDO RECOLHÍVEL -->
-    <aside id="sideNav" class="side-nav" aria-label="Menu lateral">
-      <div class="side-brand" title="Palco Cifras e Playback">
-        <span class="brand-icon" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 18V5l12-2v13"></path>
-            <circle cx="6" cy="18" r="3"></circle>
-            <circle cx="18" cy="16" r="3"></circle>
-          </svg>
-        </span>
-        <span class="brand-mini-label">PALCO</span>
+    <!-- =====================================================
+         TELA PRINCIPAL UNIFICADA (3 MODOS NO TOPO)
+         ===================================================== -->
+    <section id="screenMain" class="screen active" aria-label="Tela Principal">
+      <!-- Faixa discreta no topo quando voltou do Palco com música tocando -->
+      <div id="nowPlayingBanner" class="now-playing-banner">
+        <div id="nowPlayingText" class="now-playing-info">🎵 Tocando agora: —</div>
+        <button id="btnReturnToStage" class="btn-return-stage" type="button">
+          Voltar para Cifra
+        </button>
       </div>
 
-      <nav class="nav-tabs" role="tablist" aria-label="Navegação principal">
-        <button id="tabBtnMusicas" class="nav-tab active" role="tab" aria-selected="true" data-tab="musicas">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 18V5l12-2v13"></path>
-            <circle cx="6" cy="18" r="3"></circle>
-            <circle cx="18" cy="16" r="3"></circle>
-          </svg>
-          <span>Músicas</span>
-        </button>
-
-        <button id="tabBtnBloco" class="nav-tab" role="tab" aria-selected="false" data-tab="bloco">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="8" y1="6" x2="21" y2="6"></line>
-            <line x1="8" y1="12" x2="21" y2="12"></line>
-            <line x1="8" y1="18" x2="21" y2="18"></line>
-            <line x1="3" y1="6" x2="3.01" y2="6"></line>
-            <line x1="3" y1="12" x2="3.01" y2="12"></line>
-            <line x1="3" y1="18" x2="3.01" y2="18"></line>
-          </svg>
-          <span>Meu Bloco</span>
-          <span id="blocoCountBadge" class="nav-count">(0)</span>
-        </button>
-
-        <button id="tabBtnPalco" class="nav-tab" role="tab" aria-selected="false" data-tab="palco">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="5 3 19 12 5 21 5 3"></polygon>
-          </svg>
-          <span>Palco</span>
-        </button>
-      </nav>
-
-      <button id="btnCollapseSidebar" class="btn-collapse-sidebar" type="button" title="Recolher menu lateral" aria-label="Recolher menu lateral">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="15 18 9 12 15 6"></polyline>
-        </svg>
-        <span>Ocultar</span>
-      </button>
-    </aside>
-
-    <!-- ÁREA DE TOQUE INVISÍVEL (24px NA BORDA ESQUERDA) -->
-    <div id="leftEdgeTrigger" class="left-edge-trigger" aria-hidden="true"></div>
-
-    <!-- ÁREA PRINCIPAL DE CONTEÚDO -->
-    <main class="views-container">
-      <!-- ABA 1: MÚSICAS (BIBLIOTECA) -->
-      <section id="viewMusicas" class="view-panel active" role="tabpanel" aria-labelledby="tabBtnMusicas">
-        <div class="scroll-pane">
-          <div class="portrait-container">
-            <div class="panel-toolbar">
-              <div class="toolbar-row">
-                <div>
-                  <h1 class="section-title">Biblioteca de Músicas</h1>
-                  <div id="librarySummary" class="meta-line tabular">Nenhum arquivo carregado</div>
-                </div>
-                <button id="btnClearLibrary" class="btn-danger-ghost" type="button" disabled>
-                  Limpar Lista
-                </button>
-              </div>
-
-              <button id="btnReconnectFolder" class="btn-reconnect-big" type="button" style="display:none;">
-                🔄 Reconectar Pasta Repertório
-              </button>
-
-              <div class="folder-actions-row">
-                <button id="btnLinkFolder" class="btn-primary" type="button" style="flex:1; min-width:220px;">
-                  📂 Ler Pasta Repertório
-                </button>
-                <button id="btnSelectFiles" class="btn-compact-secondary" type="button">
-                  📄 Selecionar Arquivos (Avulso)
-                </button>
-                <input id="fileInput" type="file" multiple accept=".mp3,.pdf" style="display:none" />
-              </div>
-
-              <div id="categoryFilters" class="category-filters" style="display:none;"></div>
-
-              <div class="search-box">
-                <span class="search-icon" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="11" cy="11" r="8"></circle>
-                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                  </svg>
-                </span>
-                <input id="searchInput" class="text-input" type="search" placeholder="Buscar música pelo nome..." autocomplete="off" />
-                <button id="btnClearSearch" class="search-clear" type="button" aria-label="Limpar busca">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="18" y1="6" x2="6" y2="18"></line>
-                    <line x1="6" y1="6" x2="18" y2="18"></line>
-                  </svg>
-                </button>
-              </div>
-            </div>
-
-            <div id="libraryList" class="list-stack"></div>
+      <div id="mainScrollArea" class="main-scroll">
+        <div class="main-container">
+          <!-- 3 Botões Principais no Topo -->
+          <div class="mode-grid" role="tablist" aria-label="Modos de repertório">
+            <button id="modeBtnPasta" class="mode-btn active" role="tab" aria-selected="true" type="button">
+              📂 Pasta Repertório
+            </button>
+            <button id="modeBtnBlocos" class="mode-btn" role="tab" aria-selected="false" type="button">
+              📋 Blocos <span id="blocosCountLabel" class="tabular">(0)</span>
+            </button>
+            <button id="modeBtnAvulsos" class="mode-btn" role="tab" aria-selected="false" type="button">
+              📄 Arquivos Avulsos <span id="avulsosCountLabel" class="tabular">(0)</span>
+            </button>
           </div>
-        </div>
-      </section>
 
-      <!-- ABA 2: MEU BLOCO (FILA UNIFICADA + MÚLTIPLOS BLOCOS SALVOS) -->
-      <section id="viewBloco" class="view-panel" role="tabpanel" aria-labelledby="tabBtnBloco">
-        <div class="scroll-pane">
-          <div class="portrait-container">
-            <div class="panel-toolbar">
-              <div class="toolbar-row">
+          <!-- Painel Contextual de Filtros + Busca Instantânea -->
+          <div class="context-panel">
+            <!-- Subpainel Modo 1: Pasta Repertório -->
+            <div id="ctxPasta">
+              <div class="toolbar-row" style="margin-bottom: 10px;">
                 <div>
-                  <h1 class="section-title">Meu Bloco / Fila Atual</h1>
-                  <div id="blocoSummary" class="meta-line tabular">0 músicas · Duração total: 00:00</div>
+                  <h1 class="section-title">Pasta Repertório</h1>
+                  <div id="pastaSummary" class="meta-line tabular">Nenhuma música carregada</div>
                 </div>
-                <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                  <button id="btnClearBloco" class="btn-danger-ghost" type="button" disabled>Limpar</button>
-                  <button id="btnStartBloco" class="btn-primary" type="button" disabled>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                      <polygon points="5 3 19 12 5 21 5 3"></polygon>
-                    </svg>
-                    Iniciar Bloco
+                <div class="toolbar-actions">
+                  <button id="btnReconnectFolder" class="btn-success" type="button" style="display:none;">
+                    🔄 Reconectar Pasta
+                  </button>
+                  <button id="btnReadPasta" class="btn-primary" type="button">
+                    📂 Ler / Atualizar Pasta
                   </button>
                 </div>
               </div>
+              <div id="subfolderFilterBar" class="subfolder-bar" style="display:none;"></div>
             </div>
 
-            <!-- Salvar / Carregar Múltiplos Blocos no localStorage -->
-            <div class="saved-section">
-              <div>
-                <h2 class="section-title" style="font-size:17px;">Blocos Salvos (ex: MPB 1, MPB 2)</h2>
-                <div class="meta-line">Salve várias sequências no aparelho e carregue quando precisar — os arquivos .mp3 e .pdf carregados são vinculados automaticamente</div>
+            <!-- Subpainel Modo 2: Blocos Salvos -->
+            <div id="ctxBlocos" style="display:none;">
+              <div class="toolbar-row" style="margin-bottom: 10px;">
+                <div>
+                  <h1 class="section-title">Blocos Salvos</h1>
+                  <div id="blocosModeSummary" class="meta-line tabular">Marque 1 ou mais blocos para somar suas músicas na lista abaixo</div>
+                </div>
+                <div class="toolbar-actions">
+                  <button id="btnNewEmptyBloco" class="btn-secondary" type="button">
+                    + Criar Bloco da Fila Atual
+                  </button>
+                </div>
               </div>
+              <div id="savedBlocosContainer" class="blocks-stack"></div>
+            </div>
 
-              <form id="saveBlocoForm" class="save-form">
-                <input id="blocoNameInput" class="text-input no-icon" type="text" placeholder="Nome do bloco (ex: MPB 1, MPB 2)" maxlength="60" />
-                <button class="btn-secondary" type="submit">
-                  💾 Salvar Bloco
+            <!-- Subpainel Modo 3: Arquivos Avulsos -->
+            <div id="ctxAvulsos" style="display:none;">
+              <div class="toolbar-row">
+                <div>
+                  <h1 class="section-title">Arquivos Avulsos</h1>
+                  <div id="avulsosSummary" class="meta-line tabular">Carregue pares de .mp3 e .pdf avulsos (somam à lista sem apagar anteriores)</div>
+                </div>
+                <div class="toolbar-actions">
+                  <button id="btnClearAvulsos" class="btn-danger-ghost" type="button" disabled>
+                    Limpar Avulsos
+                  </button>
+                  <button id="btnSelectFiles" class="btn-primary" type="button">
+                    📄 Selecionar Arquivos
+                  </button>
+                </div>
+              </div>
+              <input id="fileInput" type="file" multiple accept=".mp3,.pdf" style="display:none" />
+            </div>
+
+            <!-- Barra de Busca Instantânea -->
+            <div class="search-box">
+              <span class="search-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+              </span>
+              <input id="searchInput" class="text-input" type="search" placeholder="🔍 Busca instantânea pelo nome da música..." autocomplete="off" />
+              <button id="btnClearSearch" class="search-clear" type="button" aria-label="Limpar busca">✕</button>
+            </div>
+          </div>
+
+          <!-- Cabeçalho da Lista Visível com ▶ Tocar Pasta/Bloco e 🔀 Embaralhar -->
+          <div id="listHeaderBar" class="list-header-bar" style="display:none;">
+            <div class="list-header-meta">
+              <div id="listHeaderTitle" class="list-header-title">Todas as músicas</div>
+              <div id="listHeaderSub" class="list-header-sub tabular">0 músicas</div>
+            </div>
+            <div class="list-header-actions">
+              <button id="btnSaveBlocoChanges" class="btn-success" type="button" style="display:none;">
+                💾 Salvar Alterações
+              </button>
+              <button id="btnSaveBlocoAsNew" class="btn-secondary" type="button" style="display:none;">
+                Salvar como Novo
+              </button>
+              <button id="btnPlayAllVisible" class="btn-primary" type="button">
+                ▶ Tocar Pasta
+              </button>
+              <button id="btnShuffleVisible" class="btn-secondary" type="button">
+                🔀 Embaralhar
+              </button>
+            </div>
+          </div>
+
+          <!-- Lista Principal de Músicas -->
+          <div id="mainSongList" class="song-stack"></div>
+        </div>
+      </div>
+
+      <!-- Barra Verde Flutuante de Seleção Numerada (1, 2, 3...) -->
+      <div id="selectionFloatingBar" class="selection-floating-bar" role="region" aria-label="Ações da seleção numerada">
+        <button id="btnPlaySelectedOrder" class="btn-sel-action primary" type="button">
+          ▶ Tocar na Ordem (0)
+        </button>
+        <button id="btnPlaySelectedRandom" class="btn-sel-action" type="button">
+          🔀 Tocar Aleatório (0)
+        </button>
+        <button id="btnSaveSelectedAsBlock" class="btn-sel-action" type="button">
+          💾 Salvar como Bloco
+        </button>
+        <button id="btnClearSelection" class="btn-sel-action clear" type="button">
+          ✖ Limpar
+        </button>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         TELA DE PALCO (100% LIMPA + MENU OCULTO + CONTROLES)
+         ===================================================== -->
+    <section id="screenPalco" class="screen stage-screen" aria-label="Tela de Palco">
+      <div id="pdfContainer" class="pdf-stage-viewport">
+        <canvas id="pdfCanvas" class="pdf-canvas" style="display:none;"></canvas>
+        <div id="stageEmpty" class="stage-empty">
+          <h2>Palco pronto para tocar</h2>
+          <p>Escolha uma música ou bloco na tela principal para iniciar.</p>
+          <div id="stageEmptyDetail" style="display:none; width:100%; max-width:680px;"></div>
+          <button id="btnStageBackToMain" class="btn-primary" type="button">Voltar para Seleção</button>
+        </div>
+      </div>
+
+      <!-- Menu Oculto no Canto Superior Esquerdo (invisível até ser tocado) -->
+      <button id="stageHiddenMenuTrigger" class="stage-hidden-menu-trigger" type="button" aria-label="Abrir menu do palco"></button>
+
+      <!-- Faixa discreta nos últimos 10 segundos -->
+      <div id="nextUpBanner" class="next-up-banner" aria-live="polite"></div>
+
+      <!-- Linha tênue de progresso na borda inferior -->
+      <div id="bottomProgressBar" class="stage-bottom-fixed bottom-progress-bar" aria-hidden="true">
+        <div id="bottomProgressFill" class="bottom-progress-fill"></div>
+      </div>
+
+      <!-- Área sensível inferior para subir os controles -->
+      <div id="bottomHotzone" class="stage-bottom-fixed bottom-hotzone" aria-label="Mostrar controles do palco"></div>
+
+      <!-- Barra Inferior do Palco (recolhida por padrão; some em 2,5s de inatividade) -->
+      <div id="floatingControls" class="stage-bottom-fixed floating-controls collapsed">
+        <div class="stage-track-line">
+          <span id="stageTrackName" class="stage-track-name tabular">Nenhuma música na fila</span>
+          <span id="noAudioBadge" style="display:none; color:#fbbf24; font-size:12px;">Sem MP3</span>
+        </div>
+
+        <div class="progress-row">
+          <span id="timeCurrent" class="time-label tabular">00:00</span>
+          <input id="seekBar" class="seek-slider" type="range" min="0" max="100" step="0.1" value="0" aria-label="Progresso da música" />
+          <span id="timeTotal" class="time-label end tabular">00:00</span>
+        </div>
+
+        <div class="stage-controls-row">
+          <button id="btnStageRestart" class="btn-stage" type="button">
+            ⏮ Reiniciar (0:00)
+          </button>
+          <button id="btnStagePlayPause" class="btn-stage play-main" type="button">
+            ⏯ Play
+          </button>
+          <button id="btnStageNext" class="btn-stage" type="button">
+            ⏭ Próxima
+          </button>
+        </div>
+
+        <div class="stage-controls-row">
+          <div class="zoom-group" role="group" aria-label="Zoom da cifra">
+            <button id="btnZoomOut" class="btn-zoom" type="button">Zoom -</button>
+            <span id="zoomPercentLabel" class="zoom-value tabular">115%</span>
+            <button id="btnZoomIn" class="btn-zoom" type="button">Zoom +</button>
+          </div>
+          <button id="btnInvertPdf" class="btn-stage" type="button" aria-pressed="false">
+            🌓 Inverter Cor
+          </button>
+          <button id="btnCountdownToggle" class="btn-stage" type="button" aria-pressed="false">
+            ⏱ Contagem: OFF
+          </button>
+        </div>
+      </div>
+
+      <!-- Sobreposição Contagem 3, 2, 1 -->
+      <div id="countdownOverlay" class="countdown-overlay" aria-live="assertive">
+        <div id="countdownSongTitle" class="countdown-song">Preparando...</div>
+        <div id="countdownNumber" class="countdown-number">3</div>
+        <button id="btnCancelCountdown" class="btn-secondary" type="button">Cancelar</button>
+      </div>
+
+      <!-- Gaveta Lateral do Menu Oculto -->
+      <div id="stageDrawerBackdrop" class="drawer-backdrop"></div>
+      <aside id="stageDrawer" class="stage-drawer" aria-label="Menu do Palco">
+        <div class="drawer-header">
+          <strong style="font-size:16px;">Menu do Palco</strong>
+          <button id="btnCloseDrawer" class="btn-secondary" type="button" style="min-height:38px; padding:0 12px;">
+            Fechar
+          </button>
+        </div>
+
+        <div class="drawer-nav">
+          <button id="drawerBtnBackMain" class="drawer-nav-btn" type="button">
+            ☰ Voltar para Seleção
+          </button>
+          <button id="drawerBtnQueue" class="drawer-nav-btn active" type="button">
+            📋 Fila Atual <span id="drawerQueueCount" class="tabular">(0)</span>
+          </button>
+          <button id="drawerBtnSettings" class="drawer-nav-btn" type="button">
+            ⚙️ Ajustes
+          </button>
+        </div>
+
+        <div class="drawer-body">
+          <!-- Seção Fila Atual -->
+          <div id="drawerSecQueue" class="drawer-section active">
+            <div id="drawerQueueList" class="song-stack"></div>
+          </div>
+
+          <!-- Seção Ajustes -->
+          <div id="drawerSecSettings" class="drawer-section">
+            <div class="setting-card">
+              <div class="setting-label">Intervalo entre músicas</div>
+              <div class="segmented-row" role="group" aria-label="Intervalo entre músicas">
+                <button class="seg-btn" data-delay="1" type="button">1s</button>
+                <button class="seg-btn" data-delay="2" type="button">2s</button>
+                <button class="seg-btn" data-delay="3" type="button">3s</button>
+              </div>
+            </div>
+
+            <div class="setting-card">
+              <div class="setting-label">Zoom padrão (passo de 5% em 5%)</div>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+                <button id="btnSettingZoomOut" class="btn-secondary" type="button" style="flex:1;">- 5%</button>
+                <strong id="settingZoomLabel" class="tabular" style="min-width:56px; text-align:center;">115%</strong>
+                <button id="btnSettingZoomIn" class="btn-secondary" type="button" style="flex:1;">+ 5%</button>
+              </div>
+            </div>
+
+            <div class="setting-card">
+              <div class="setting-label">Tema da interface</div>
+              <div class="segmented-row" role="group" aria-label="Tema Claro ou Escuro">
+                <button id="btnThemeDark" class="seg-btn" type="button">Escuro</button>
+                <button id="btnThemeLight" class="seg-btn" type="button">Claro</button>
+              </div>
+            </div>
+
+            <div class="setting-card">
+              <div class="setting-label">Gestos de deslizar na folha (próxima/anterior)</div>
+              <div class="segmented-row" role="group" aria-label="Gestos de deslizar">
+                <button id="btnSwipeOn" class="seg-btn" type="button">Ativado</button>
+                <button id="btnSwipeOff" class="seg-btn" type="button">Desativado</button>
+              </div>
+            </div>
+
+            <div class="setting-card">
+              <div class="setting-label">Backup de Blocos (JSON)</div>
+              <div style="display:flex; flex-direction:column; gap:8px;">
+                <button id="btnExportBlocos" class="btn-secondary" type="button">
+                  📤 Exportar Blocos
                 </button>
-              </form>
-
-              <div id="savedBlocosList" class="list-stack"></div>
-            </div>
-
-            <div id="blocoList" class="list-stack"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ABA 3: PALCO (PDF 100% TELA CHEIA + FLUTUANTES) -->
-      <section id="viewPalco" class="view-panel stage-panel" role="tabpanel" aria-labelledby="tabBtnPalco">
-        <!-- Visualizador de PDF (Canvas PDF.js) ocupando 100% tela cheia -->
-        <div id="pdfContainer" class="pdf-stage-viewport">
-          <canvas id="pdfCanvas" class="pdf-canvas" style="display:none;"></canvas>
-          <div id="stageEmpty" class="stage-empty">
-            <h2>Palco pronto para tocar</h2>
-            <p>Escolha uma música em <strong>Músicas</strong> clicando no nome, em <strong>▶ Tocar</strong> ou em <strong>+ Adicionar</strong>.</p>
-            <div id="stageEmptyDetail" style="display:none; width:100%; max-width:680px;"></div>
-            <button id="btnGoToMusicas" class="btn-primary" type="button">Ir para Músicas</button>
-          </div>
-        </div>
-
-        <!-- Etiqueta Flutuante Discreta e Semitransparente no Canto Superior Esquerdo -->
-        <div id="stageTrackLabel" class="stage-track-badge tabular hidden">Nenhuma música na fila</div>
-
-        <!-- Sobreposição de Contagem 3, 2, 1 -->
-        <div id="countdownOverlay" class="countdown-overlay" aria-live="assertive">
-          <div id="countdownSongTitle" class="countdown-song">Preparando...</div>
-          <div id="countdownNumber" class="countdown-number">3</div>
-          <button id="btnCancelCountdown" class="btn-secondary" type="button">Cancelar</button>
-        </div>
-
-        <!-- Linha tênue de progresso sempre visível na borda inferior quando controles estão ocultos -->
-        <div id="bottomProgressBar" class="stage-bottom-fixed bottom-progress-bar" aria-hidden="true">
-          <div id="bottomProgressFill" class="bottom-progress-fill"></div>
-        </div>
-
-        <!-- Área sensível (~60px) na base da tela para exibir os controles ao passar o mouse ou tocar -->
-        <div id="bottomHotzone" class="stage-bottom-fixed bottom-hotzone" aria-label="Área inferior para mostrar controles"></div>
-
-        <!-- Barra de Controles Flutuante e Invisível por Padrão (position: fixed; bottom: 0) -->
-        <div id="floatingControls" class="stage-bottom-fixed floating-controls collapsed">
-          <div id="noAudioNote" class="no-audio-note">Esta música não possui arquivo MP3 pareado — exibindo apenas a cifra.</div>
-
-          <div class="progress-row">
-            <span id="timeCurrent" class="time-label tabular">00:00</span>
-            <input id="seekBar" class="seek-slider" type="range" min="0" max="100" step="0.1" value="0" aria-label="Progresso da música" />
-            <span id="timeTotal" class="time-label end tabular">00:00</span>
-          </div>
-
-          <div class="transport-row">
-            <div class="transport-main">
-              <button id="btnPrev" class="btn-transport" type="button">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                  <polygon points="19 20 9 12 19 4 19 20"></polygon>
-                  <rect x="5" y="4" width="2" height="16"></rect>
-                </svg>
-                ANTERIOR
-              </button>
-
-              <button id="btnPlayPause" class="btn-play-main" type="button">
-                <svg id="iconPlayPause" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                  <polygon points="5 3 19 12 5 21 5 3"></polygon>
-                </svg>
-                <span id="labelPlayPause">PLAY</span>
-              </button>
-
-              <button id="btnStop" class="btn-stop" type="button">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-                  <rect x="4" y="4" width="16" height="16" rx="2"></rect>
-                </svg>
-                STOP
-              </button>
-
-              <button id="btnNext" class="btn-transport" type="button">
-                PRÓXIMA
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                  <polygon points="5 4 15 12 5 20 5 4"></polygon>
-                  <rect x="17" y="4" width="2" height="16"></rect>
-                </svg>
-              </button>
-            </div>
-
-            <div class="transport-utils">
-              <button id="btnMinus5s" class="btn-util tabular" type="button" title="Ir para 5 segundos antes do fim">
-                -5s do fim
-              </button>
-              <button id="btnCollapseControls" class="btn-util" type="button" title="Fechar controles">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="6 9 12 15 18 9"></polyline>
-                </svg>
-                Fechar
-              </button>
-            </div>
-          </div>
-
-          <div class="stage-toggles">
-            <button id="btnInvertPdf" class="toggle-btn" type="button" aria-pressed="false">
-              Inverter Cor
-            </button>
-            <button id="btnCountdownToggle" class="toggle-btn" type="button" aria-pressed="false">
-              Contagem 3s: OFF
-            </button>
-            <button id="btnAutoAdvance" class="toggle-btn on-green" type="button" aria-pressed="true">
-              Auto-Avançar: ON
-            </button>
-            <button id="btnFullscreen" class="toggle-btn" type="button" aria-pressed="false">
-              Tela Cheia
-            </button>
-            <div class="zoom-group" role="group" aria-label="Controle de Zoom">
-              <button id="btnZoomOut" class="btn-zoom" type="button">Zoom -</button>
-              <span id="zoomPercentLabel" class="zoom-value tabular">100%</span>
-              <button id="btnZoomIn" class="btn-zoom" type="button">Zoom +</button>
+                <button id="btnImportBlocos" class="btn-secondary" type="button">
+                  📥 Importar Blocos
+                </button>
+                <input id="importBlocosInput" type="file" accept=".json,application/json" style="display:none" />
+              </div>
             </div>
           </div>
         </div>
-      </section>
-    </main>
+      </aside>
+    </section>
   </div>
 
-  <!-- TAG DE ÁUDIO ÚNICA E FIXA PARA GARANTIR TRANSIÇÃO AUTOMÁTICA -->
+  <!-- Modal Customizado para Nomear/Salvar Bloco (sem window.prompt) -->
+  <div id="saveBlockModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="saveBlockModalTitle">
+    <form id="saveBlockModalForm" class="modal-card">
+      <h2 id="saveBlockModalTitle" class="modal-title">Salvar como Bloco</h2>
+      <div id="saveBlockModalHint" class="meta-line">Digite um nome para este bloco (ex: MPB 1, Baile 2):</div>
+      <input id="modalBlockNameInput" class="text-input no-icon" type="text" placeholder="Nome do bloco..." maxlength="60" required />
+      <div class="modal-actions">
+        <button id="btnCancelSaveModal" class="btn-secondary" type="button">Cancelar</button>
+        <button class="btn-primary" type="submit">Salvar</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- TAG DE ÁUDIO ÚNICA NATIVA SEM COMPRESSOR -->
   <audio id="player" preload="auto"></audio>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -1431,55 +1661,77 @@
       'use strict';
 
       // ==========================================================
-      // CONSTANTES & ESTADO DA APLICAÇÃO
+      // CONSTANTES & ESTADO GLOBAL
       // ==========================================================
       const STORAGE_BLOCOS_KEY = 'palco_cifras_blocos_v1';
-      const STORAGE_PREFS_KEY = 'palco_cifras_prefs_v1';
+      const STORAGE_PREFS_KEY = 'palco_cifras_prefs_v2';
       const IDB_NAME = 'palco_cifras_db_v1';
       const IDB_STORE = 'handles';
       const IDB_DIR_KEY = 'repertorio_dir';
-      const OFFLINE_CACHE_NAME = 'palco-cifras-cache-v6';
-      const OFFLINE_LOCAL_ASSETS = [
-        './pdf.min.js',
-        './pdf.worker.min.js'
-      ];
+      const OFFLINE_CACHE_NAME = 'palco-cifras-cache-v7';
+      const OFFLINE_LOCAL_ASSETS = ['./pdf.min.js', './pdf.worker.min.js'];
 
       /** @type {Map<string, { key: string, title: string, category: string, source: 'folder' | 'avulso', mp3Url: string | null, pdfUrl: string | null, pdfFile: File | null, pdfRelPath: string | null, pdfUri: string | null, pdfCapacitorDir: string | null, pdfProbeFailed: boolean, mp3Name: string | null, pdfName: string | null, duration: number | null }>} */
       const libraryMap = new Map();
       let libraryList = [];
-      let searchQuery = '';
-      let selectedCategory = 'Todas';
       let savedDirHandle = null;
 
+      // Navegação e Filtros da Tela Principal
+      let activeScreen = 'main'; // 'main' | 'palco'
+      let activeMainMode = 'pasta'; // 'pasta' | 'blocos' | 'avulsos'
+      let selectedSubfolder = 'Todas';
+      let searchQuery = '';
+
+      // Seleção Numerada (1, 2, 3...) na lista principal
+      /** @type {string[]} */
+      let selectedOrderKeys = [];
+
+      // Blocos Salvos & Estado de Edição/Soma em Blocos
+      /** @type {string[]} */
+      let checkedBlocoNames = [];
+      /** @type {Array<{ uid: string, key: string, title: string, sourceBloco: string, included: boolean }>} */
+      let workingBlocoItems = [];
+      /** @type {Set<string>} */
+      const expandedPreviewBlocos = new Set();
+      let pendingDeleteBlocoName = null;
+      let pendingDeleteTimer = null;
+
+      // Modal de Salvar Bloco
+      /** @type {Array<{ key: string, title: string }>} */
+      let modalPendingItems = [];
+
+      // Fila Atual & Reprodução no Palco
       /** @type {Array<{ uid: string, key: string, title: string, mp3Url: string | null, pdfFile: File | null, pdfUrl: string | null, pdfRelPath: string | null, pdfUri: string | null, pdfCapacitorDir: string | null, pdfProbeFailed: boolean }>} */
       let filaAtual = [];
       let currentIndex = -1;
-      let isAutoLibraryQueue = false;
 
-      let activeTab = 'musicas';
+      // Preferências Persistentes (localStorage)
       let isPdfInverted = false;
       let isCountdownEnabled = false;
-      let autoAdvance = true;
-      let zoomLevel = 1.0;
+      let zoomLevel = 1.15;
+      let defaultZoomLevel = 1.15;
+      let interTrackDelaySec = 1; // 1 | 2 | 3
+      let appTheme = 'dark'; // 'dark' | 'light'
+      let swipeGesturesEnabled = true;
+
       let pdfFitScale = 1.0;
       let controlsCollapsed = true;
-      let sidebarCollapsed = false;
-
-      let countdownTimer = null;
-      let toastTimer = null;
       let controlsHideTimer = null;
+      let countdownTimer = null;
+      let interTrackTimer = null;
+      let toastTimer = null;
+      let isSeeking = false;
       let lastControlsTriggerMode = 'touch';
       let lastTouchTimestamp = 0;
-      let isSeeking = false;
       let wakeLockSentinel = null;
 
       let stageRenderToken = 0;
       let currentPdfRenderTask = null;
       let currentPdfDoc = null;
-      let currentStageMode = 'empty'; // 'empty' | 'pdf'
+      let currentStageMode = 'empty';
       let resizeTimer = null;
 
-      // Fila suave para ler duração dos MP3 sem travar pastas grandes
+      // Fila suave para ler duração dos MP3 sem sobrecarregar pastas grandes
       const durationProbeQueue = [];
       let activeDurationProbes = 0;
       const MAX_CONCURRENT_PROBES = 2;
@@ -1492,77 +1744,120 @@
       // REFERÊNCIAS DO DOM
       // ==========================================================
       const audio = document.getElementById('player');
+      const screenMain = document.getElementById('screenMain');
+      const screenPalco = document.getElementById('screenPalco');
+      const mainScrollArea = document.getElementById('mainScrollArea');
 
-      const sideNav = document.getElementById('sideNav');
-      const btnCollapseSidebar = document.getElementById('btnCollapseSidebar');
-      const leftEdgeTrigger = document.getElementById('leftEdgeTrigger');
+      const nowPlayingBanner = document.getElementById('nowPlayingBanner');
+      const nowPlayingText = document.getElementById('nowPlayingText');
+      const btnReturnToStage = document.getElementById('btnReturnToStage');
 
-      const tabBtns = document.querySelectorAll('.nav-tab');
-      const viewPanels = {
-        musicas: document.getElementById('viewMusicas'),
-        bloco: document.getElementById('viewBloco'),
-        palco: document.getElementById('viewPalco')
-      };
-      const blocoCountBadge = document.getElementById('blocoCountBadge');
+      const modeBtnPasta = document.getElementById('modeBtnPasta');
+      const modeBtnBlocos = document.getElementById('modeBtnBlocos');
+      const modeBtnAvulsos = document.getElementById('modeBtnAvulsos');
+      const blocosCountLabel = document.getElementById('blocosCountLabel');
+      const avulsosCountLabel = document.getElementById('avulsosCountLabel');
 
-      // Aba Músicas
+      const ctxPasta = document.getElementById('ctxPasta');
+      const ctxBlocos = document.getElementById('ctxBlocos');
+      const ctxAvulsos = document.getElementById('ctxAvulsos');
+
+      const pastaSummary = document.getElementById('pastaSummary');
       const btnReconnectFolder = document.getElementById('btnReconnectFolder');
-      const btnLinkFolder = document.getElementById('btnLinkFolder');
+      const btnReadPasta = document.getElementById('btnReadPasta');
+      const subfolderFilterBar = document.getElementById('subfolderFilterBar');
+
+      const blocosModeSummary = document.getElementById('blocosModeSummary');
+      const btnNewEmptyBloco = document.getElementById('btnNewEmptyBloco');
+      const savedBlocosContainer = document.getElementById('savedBlocosContainer');
+
+      const avulsosSummary = document.getElementById('avulsosSummary');
+      const btnClearAvulsos = document.getElementById('btnClearAvulsos');
       const btnSelectFiles = document.getElementById('btnSelectFiles');
-      const btnClearLibrary = document.getElementById('btnClearLibrary');
       const fileInput = document.getElementById('fileInput');
-      const categoryFiltersEl = document.getElementById('categoryFilters');
+
       const searchInput = document.getElementById('searchInput');
       const btnClearSearch = document.getElementById('btnClearSearch');
-      const librarySummary = document.getElementById('librarySummary');
-      const libraryListEl = document.getElementById('libraryList');
 
-      // Aba Meu Bloco
-      const blocoSummary = document.getElementById('blocoSummary');
-      const btnClearBloco = document.getElementById('btnClearBloco');
-      const btnStartBloco = document.getElementById('btnStartBloco');
-      const blocoListEl = document.getElementById('blocoList');
-      const saveBlocoForm = document.getElementById('saveBlocoForm');
-      const blocoNameInput = document.getElementById('blocoNameInput');
-      const savedBlocosListEl = document.getElementById('savedBlocosList');
+      const listHeaderBar = document.getElementById('listHeaderBar');
+      const listHeaderTitle = document.getElementById('listHeaderTitle');
+      const listHeaderSub = document.getElementById('listHeaderSub');
+      const btnSaveBlocoChanges = document.getElementById('btnSaveBlocoChanges');
+      const btnSaveBlocoAsNew = document.getElementById('btnSaveBlocoAsNew');
+      const btnPlayAllVisible = document.getElementById('btnPlayAllVisible');
+      const btnShuffleVisible = document.getElementById('btnShuffleVisible');
+      const mainSongList = document.getElementById('mainSongList');
 
-      // Aba Palco
-      const stageTrackLabel = document.getElementById('stageTrackLabel');
-      const btnInvertPdf = document.getElementById('btnInvertPdf');
-      const btnCountdownToggle = document.getElementById('btnCountdownToggle');
-      const btnAutoAdvance = document.getElementById('btnAutoAdvance');
-      const btnFullscreen = document.getElementById('btnFullscreen');
-      const btnZoomOut = document.getElementById('btnZoomOut');
-      const btnZoomIn = document.getElementById('btnZoomIn');
-      const zoomPercentLabel = document.getElementById('zoomPercentLabel');
+      const selectionFloatingBar = document.getElementById('selectionFloatingBar');
+      const btnPlaySelectedOrder = document.getElementById('btnPlaySelectedOrder');
+      const btnPlaySelectedRandom = document.getElementById('btnPlaySelectedRandom');
+      const btnSaveSelectedAsBlock = document.getElementById('btnSaveSelectedAsBlock');
+      const btnClearSelection = document.getElementById('btnClearSelection');
 
+      // Palco
       const pdfContainer = document.getElementById('pdfContainer');
       const pdfCanvas = document.getElementById('pdfCanvas');
       const stageEmpty = document.getElementById('stageEmpty');
       const stageEmptyDetail = document.getElementById('stageEmptyDetail');
-      const btnGoToMusicas = document.getElementById('btnGoToMusicas');
+      const btnStageBackToMain = document.getElementById('btnStageBackToMain');
+
+      const stageHiddenMenuTrigger = document.getElementById('stageHiddenMenuTrigger');
+      const nextUpBanner = document.getElementById('nextUpBanner');
+      const bottomProgressBar = document.getElementById('bottomProgressBar');
+      const bottomProgressFill = document.getElementById('bottomProgressFill');
+      const bottomHotzone = document.getElementById('bottomHotzone');
+      const floatingControls = document.getElementById('floatingControls');
+
+      const stageTrackName = document.getElementById('stageTrackName');
+      const noAudioBadge = document.getElementById('noAudioBadge');
+      const timeCurrent = document.getElementById('timeCurrent');
+      const timeTotal = document.getElementById('timeTotal');
+      const seekBar = document.getElementById('seekBar');
+      const btnStageRestart = document.getElementById('btnStageRestart');
+      const btnStagePlayPause = document.getElementById('btnStagePlayPause');
+      const btnStageNext = document.getElementById('btnStageNext');
+      const btnZoomOut = document.getElementById('btnZoomOut');
+      const btnZoomIn = document.getElementById('btnZoomIn');
+      const zoomPercentLabel = document.getElementById('zoomPercentLabel');
+      const btnInvertPdf = document.getElementById('btnInvertPdf');
+      const btnCountdownToggle = document.getElementById('btnCountdownToggle');
 
       const countdownOverlay = document.getElementById('countdownOverlay');
       const countdownSongTitle = document.getElementById('countdownSongTitle');
       const countdownNumber = document.getElementById('countdownNumber');
       const btnCancelCountdown = document.getElementById('btnCancelCountdown');
 
-      const floatingControls = document.getElementById('floatingControls');
-      const bottomProgressBar = document.getElementById('bottomProgressBar');
-      const bottomProgressFill = document.getElementById('bottomProgressFill');
-      const bottomHotzone = document.getElementById('bottomHotzone');
-      const btnCollapseControls = document.getElementById('btnCollapseControls');
-      const noAudioNote = document.getElementById('noAudioNote');
-      const timeCurrent = document.getElementById('timeCurrent');
-      const timeTotal = document.getElementById('timeTotal');
-      const seekBar = document.getElementById('seekBar');
-      const btnPrev = document.getElementById('btnPrev');
-      const btnPlayPause = document.getElementById('btnPlayPause');
-      const iconPlayPause = document.getElementById('iconPlayPause');
-      const labelPlayPause = document.getElementById('labelPlayPause');
-      const btnStop = document.getElementById('btnStop');
-      const btnNext = document.getElementById('btnNext');
-      const btnMinus5s = document.getElementById('btnMinus5s');
+      // Gaveta Oculta & Ajustes
+      const stageDrawerBackdrop = document.getElementById('stageDrawerBackdrop');
+      const stageDrawer = document.getElementById('stageDrawer');
+      const btnCloseDrawer = document.getElementById('btnCloseDrawer');
+      const drawerBtnBackMain = document.getElementById('drawerBtnBackMain');
+      const drawerBtnQueue = document.getElementById('drawerBtnQueue');
+      const drawerBtnSettings = document.getElementById('drawerBtnSettings');
+      const drawerQueueCount = document.getElementById('drawerQueueCount');
+      const drawerSecQueue = document.getElementById('drawerSecQueue');
+      const drawerSecSettings = document.getElementById('drawerSecSettings');
+      const drawerQueueList = document.getElementById('drawerQueueList');
+
+      const delayBtns = document.querySelectorAll('[data-delay]');
+      const btnSettingZoomOut = document.getElementById('btnSettingZoomOut');
+      const btnSettingZoomIn = document.getElementById('btnSettingZoomIn');
+      const settingZoomLabel = document.getElementById('settingZoomLabel');
+      const btnThemeDark = document.getElementById('btnThemeDark');
+      const btnThemeLight = document.getElementById('btnThemeLight');
+      const btnSwipeOn = document.getElementById('btnSwipeOn');
+      const btnSwipeOff = document.getElementById('btnSwipeOff');
+      const btnExportBlocos = document.getElementById('btnExportBlocos');
+      const btnImportBlocos = document.getElementById('btnImportBlocos');
+      const importBlocosInput = document.getElementById('importBlocosInput');
+
+      // Modal Salvar Bloco
+      const saveBlockModal = document.getElementById('saveBlockModal');
+      const saveBlockModalForm = document.getElementById('saveBlockModalForm');
+      const saveBlockModalTitle = document.getElementById('saveBlockModalTitle');
+      const saveBlockModalHint = document.getElementById('saveBlockModalHint');
+      const modalBlockNameInput = document.getElementById('modalBlockNameInput');
+      const btnCancelSaveModal = document.getElementById('btnCancelSaveModal');
 
       const toastEl = document.getElementById('toast');
 
@@ -1618,6 +1913,23 @@
         return String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
       }
 
+      function formatTotalMinutesSummary(items) {
+        let totalSecs = 0;
+        let knownCount = 0;
+        items.forEach((it) => {
+          const lib = findInLibrary(it.key, it.title);
+          if (lib && isFinite(lib.duration) && lib.duration > 0) {
+            totalSecs += lib.duration;
+            knownCount++;
+          }
+        });
+        const countLabel = items.length === 1 ? '1 música' : `${items.length} músicas`;
+        if (knownCount === 0) return countLabel;
+        if (totalSecs < 60) return `${countLabel} · < 1 min`;
+        const mins = Math.round(totalSecs / 60);
+        return `${countLabel} · ${mins} min`;
+      }
+
       function createUid() {
         return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
       }
@@ -1626,6 +1938,17 @@
         const div = document.createElement('div');
         div.textContent = text;
         return div.innerHTML;
+      }
+
+      function shuffleArray(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const temp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = temp;
+        }
+        return copy;
       }
 
       function hasCifra(song) {
@@ -1642,21 +1965,19 @@
         if (!song) return { text: 'Arquivo não carregado', cls: 'status-warn' };
         const hasAudio = Boolean(song.mp3Url);
         const hasPdf = hasCifra(song);
-
         if (hasAudio && hasPdf) return { text: 'MP3 + PDF', cls: 'status-ready' };
         if (hasAudio) return { text: 'Apenas MP3', cls: 'status-warn' };
         return { text: 'Apenas PDF', cls: 'status-warn' };
       }
 
-      // Fila controlada de leitura de duração para não sobrecarregar pastas grandes
+      // Fila controlada de leitura de duração dos MP3
       let probeUiTimer = null;
       function scheduleProbeUiRefresh() {
         if (probeUiTimer) return;
         probeUiTimer = setTimeout(() => {
           probeUiTimer = null;
-          renderLibrary();
-          renderBloco();
-        }, 250);
+          renderMainScreen();
+        }, 280);
       }
 
       function processNextAudioProbe() {
@@ -1723,9 +2044,7 @@
             assetsToCache.forEach((url) => {
               fetch(url, { mode: 'same-origin' })
                 .then((res) => {
-                  if (res && res.ok) {
-                    return cache.put(url, res);
-                  }
+                  if (res && res.ok) return cache.put(url, res);
                 })
                 .catch(() => {});
             });
@@ -1766,7 +2085,7 @@
       }
 
       // ==========================================================
-      // DETECÇÃO DE CAPACITOR FILESYSTEM (NATIVO ANDROID/APK)
+      // CAPACITOR FILESYSTEM + FALLBACK GARANTIDO PARA .PDF
       // ==========================================================
       function getCapacitorFilesystem() {
         return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem)
@@ -1869,7 +2188,7 @@
         const altAccentRelPath = toggleRepertorioAccent(pdfRelPath);
         addAttempt(altAccentRelPath, externalDir, `${altAccentRelPath} (Directory.ExternalStorage)`);
 
-        // 3. Terceiro: tentar diretamente via pdfUri sem o parâmetro directory
+        // 3. Terceiro: diretamente via pdfUri sem o parâmetro directory
         addAttempt(resolvedUri, null, `${resolvedUri} (sem directory)`);
 
         // 4. Variações extras (.PDF maiúsculo e pdfUri com/sem acento) caso os anteriores falhem
@@ -1913,7 +2232,7 @@
       }
 
       // ==========================================================
-      // INDEXEDDB (NAVEGADOR PC): ARMAZENA APENAS O PONTEIRO (DirectoryHandle)
+      // INDEXEDDB (PC): APENAS PONTEIRO DE PASTA (SEM DUPLICAR ARQUIVOS)
       // ==========================================================
       function openHandlesDb() {
         return new Promise((resolve, reject) => {
@@ -1965,12 +2284,11 @@
       function updateReconnectButtonUI() {
         if (getCapacitorFilesystem()) {
           btnReconnectFolder.style.display = 'none';
-          btnLinkFolder.textContent = '📂 Ler Pasta Repertório';
           return;
         }
         if (savedDirHandle && 'showDirectoryPicker' in window) {
           const folderName = savedDirHandle.name || 'Repertório';
-          btnReconnectFolder.textContent = `🔄 Reconectar Pasta "${folderName}"`;
+          btnReconnectFolder.textContent = `🔄 Reconectar "${folderName}"`;
           btnReconnectFolder.style.display = 'inline-flex';
         } else {
           btnReconnectFolder.style.display = 'none';
@@ -1978,7 +2296,7 @@
       }
 
       // ==========================================================
-      // PREFERÊNCIAS (localStorage): CORES, CONTAGEM, AUTO-AVANÇO, ZOOM (PASSO 5%)
+      // PREFERÊNCIAS (localStorage) & TEMA CLARO / ESCURO
       // ==========================================================
       function clampZoom(val) {
         return Math.max(0.5, Math.min(2.5, Math.round(val * 20) / 20));
@@ -1988,12 +2306,25 @@
         try {
           const raw = localStorage.getItem(STORAGE_PREFS_KEY);
           if (!raw) return;
-          const prefs = JSON.parse(raw);
-          if (typeof prefs.isPdfInverted === 'boolean') isPdfInverted = prefs.isPdfInverted;
-          if (typeof prefs.isCountdownEnabled === 'boolean') isCountdownEnabled = prefs.isCountdownEnabled;
-          if (typeof prefs.autoAdvance === 'boolean') autoAdvance = prefs.autoAdvance;
-          if (typeof prefs.zoomLevel === 'number' && isFinite(prefs.zoomLevel)) {
-            zoomLevel = clampZoom(prefs.zoomLevel);
+          const p = JSON.parse(raw);
+          if (typeof p.isPdfInverted === 'boolean') isPdfInverted = p.isPdfInverted;
+          if (typeof p.isCountdownEnabled === 'boolean') isCountdownEnabled = p.isCountdownEnabled;
+          if (typeof p.defaultZoomLevel === 'number' && isFinite(p.defaultZoomLevel)) {
+            defaultZoomLevel = clampZoom(p.defaultZoomLevel);
+          }
+          if (typeof p.zoomLevel === 'number' && isFinite(p.zoomLevel)) {
+            zoomLevel = clampZoom(p.zoomLevel);
+          } else {
+            zoomLevel = defaultZoomLevel;
+          }
+          if (p.interTrackDelaySec === 1 || p.interTrackDelaySec === 2 || p.interTrackDelaySec === 3) {
+            interTrackDelaySec = p.interTrackDelaySec;
+          }
+          if (p.appTheme === 'light' || p.appTheme === 'dark') {
+            appTheme = p.appTheme;
+          }
+          if (typeof p.swipeGesturesEnabled === 'boolean') {
+            swipeGesturesEnabled = p.swipeGesturesEnabled;
           }
         } catch (e) {}
       }
@@ -2003,10 +2334,30 @@
           localStorage.setItem(STORAGE_PREFS_KEY, JSON.stringify({
             isPdfInverted,
             isCountdownEnabled,
-            autoAdvance,
-            zoomLevel
+            zoomLevel,
+            defaultZoomLevel,
+            interTrackDelaySec,
+            appTheme,
+            swipeGesturesEnabled
           }));
         } catch (e) {}
+      }
+
+      function syncThemeAndSettingsUI() {
+        document.documentElement.classList.toggle('theme-light', appTheme === 'light');
+        btnThemeDark.classList.toggle('active', appTheme === 'dark');
+        btnThemeLight.classList.toggle('active', appTheme === 'light');
+
+        delayBtns.forEach((btn) => {
+          btn.classList.toggle('active', Number(btn.dataset.delay) === interTrackDelaySec);
+        });
+
+        settingZoomLabel.textContent = Math.round(defaultZoomLevel * 100) + '%';
+        btnSettingZoomOut.disabled = defaultZoomLevel <= 0.501;
+        btnSettingZoomIn.disabled = defaultZoomLevel >= 2.499;
+
+        btnSwipeOn.classList.toggle('active', swipeGesturesEnabled);
+        btnSwipeOff.classList.toggle('active', !swipeGesturesEnabled);
       }
 
       function applyZoomUI() {
@@ -2040,16 +2391,12 @@
       }
 
       function syncStageTogglesUI() {
-        btnInvertPdf.classList.toggle('on', isPdfInverted);
+        btnInvertPdf.classList.toggle('active-toggle', isPdfInverted);
         btnInvertPdf.setAttribute('aria-pressed', String(isPdfInverted));
 
-        btnCountdownToggle.classList.toggle('on', isCountdownEnabled);
-        btnCountdownToggle.textContent = 'Contagem 3s: ' + (isCountdownEnabled ? 'ON' : 'OFF');
+        btnCountdownToggle.classList.toggle('active-toggle', isCountdownEnabled);
+        btnCountdownToggle.textContent = '⏱ Contagem: ' + (isCountdownEnabled ? 'ON' : 'OFF');
         btnCountdownToggle.setAttribute('aria-pressed', String(isCountdownEnabled));
-
-        btnAutoAdvance.classList.toggle('on-green', autoAdvance);
-        btnAutoAdvance.textContent = 'Auto-Avançar: ' + (autoAdvance ? 'ON' : 'OFF');
-        btnAutoAdvance.setAttribute('aria-pressed', String(autoAdvance));
 
         pdfCanvas.classList.toggle('inverted', isPdfInverted);
         pdfContainer.style.backgroundColor = isPdfInverted ? '#000000' : '#0b0c10';
@@ -2058,17 +2405,10 @@
       }
 
       // ==========================================================
-      // TELA CHEIA IMERSIVA & TELA SEMPRE ACESA (WAKE LOCK)
+      // TELA CHEIA & WAKE LOCK
       // ==========================================================
       function isFullscreenActive() {
         return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
-      }
-
-      function updateFullscreenBtnUI() {
-        const active = isFullscreenActive();
-        btnFullscreen.classList.toggle('on-green', active);
-        btnFullscreen.textContent = active ? 'Tela Cheia: ON' : 'Tela Cheia';
-        btnFullscreen.setAttribute('aria-pressed', String(active));
       }
 
       function enterFullscreenSafe() {
@@ -2078,9 +2418,7 @@
           const req = el.requestFullscreen || el.webkitRequestFullscreen;
           if (req) {
             const p = req.call(el);
-            if (p && typeof p.catch === 'function') {
-              p.catch(() => {});
-            }
+            if (p && typeof p.catch === 'function') p.catch(() => {});
           }
         } catch (e) {}
       }
@@ -2095,191 +2433,77 @@
         } catch (e) {}
       }
 
-      function toggleFullscreenSafe() {
-        try {
-          if (isFullscreenActive()) {
-            exitFullscreenSafe();
-          } else {
-            enterFullscreenSafe();
-          }
-        } catch (e) {}
-      }
-
-      document.addEventListener('fullscreenchange', updateFullscreenBtnUI);
-      document.addEventListener('webkitfullscreenchange', updateFullscreenBtnUI);
-
       async function requestWakeLock() {
-        if (!('wakeLock' in navigator)) return;
-        if (activeTab !== 'palco') return;
+        if (!('wakeLock' in navigator) || activeScreen !== 'palco') return;
         try {
           if (!wakeLockSentinel || wakeLockSentinel.released) {
             wakeLockSentinel = await navigator.wakeLock.request('screen');
           }
-        } catch (err) {}
+        } catch (e) {}
       }
 
       async function releaseWakeLock() {
         if (wakeLockSentinel && !wakeLockSentinel.released) {
-          try {
-            await wakeLockSentinel.release();
-          } catch (err) {}
+          try { await wakeLockSentinel.release(); } catch (e) {}
           wakeLockSentinel = null;
         }
       }
 
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && activeTab === 'palco') {
+        if (document.visibilityState === 'visible' && activeScreen === 'palco') {
           requestWakeLock();
         }
       });
 
       // ==========================================================
-      // MENU LATERAL ESQUERDO FLUTUANTE & 100% INVISÍVEL (SWIPE + BORDA 24px)
+      // ALTERNAR TELA PRINCIPAL / PALCO + BANNER EM SEGUNDO PLANO
       // ==========================================================
-      function setSidebarCollapsed(collapsed) {
-        sidebarCollapsed = collapsed;
-        sideNav.classList.toggle('collapsed', collapsed);
-        leftEdgeTrigger.classList.toggle('visible', collapsed);
+      function updateNowPlayingBanner() {
+        const hasActiveTrack = currentIndex >= 0 && currentIndex < filaAtual.length;
+        if (activeScreen === 'main' && hasActiveTrack) {
+          const item = filaAtual[currentIndex];
+          nowPlayingText.textContent = `🎵 Tocando agora: ${item.title}`;
+          nowPlayingBanner.classList.add('visible');
+        } else {
+          nowPlayingBanner.classList.remove('visible');
+        }
       }
 
-      btnCollapseSidebar.addEventListener('click', () => {
-        setSidebarCollapsed(true);
-        btnCollapseSidebar.blur();
-      });
+      function switchToScreen(targetScreen) {
+        activeScreen = targetScreen;
+        screenMain.classList.toggle('active', targetScreen === 'main');
+        screenPalco.classList.toggle('active', targetScreen === 'palco');
 
-      leftEdgeTrigger.addEventListener('click', () => {
-        if (sidebarCollapsed) {
-          setSidebarCollapsed(false);
-        }
-      });
-
-      // Suporte a gesto de deslizar (swipe) da esquerda para a direita na borda para abrir o menu
-      let edgeSwipeStartX = 0;
-      let edgeSwipeStartY = 0;
-      let trackingEdgeSwipe = false;
-
-      document.addEventListener('touchstart', (e) => {
-        if (!sidebarCollapsed || !e.touches || e.touches.length !== 1) {
-          trackingEdgeSwipe = false;
-          return;
-        }
-        const touch = e.touches[0];
-        if (touch.clientX <= 42) {
-          trackingEdgeSwipe = true;
-          edgeSwipeStartX = touch.clientX;
-          edgeSwipeStartY = touch.clientY;
-        } else {
-          trackingEdgeSwipe = false;
-        }
-      }, { passive: true });
-
-      document.addEventListener('touchmove', (e) => {
-        if (!trackingEdgeSwipe || !e.touches || e.touches.length !== 1) return;
-        const touch = e.touches[0];
-        const dx = touch.clientX - edgeSwipeStartX;
-        const dy = touch.clientY - edgeSwipeStartY;
-        if (dx >= 34 && dx > Math.abs(dy) * 1.2) {
-          trackingEdgeSwipe = false;
-          setSidebarCollapsed(false);
-        } else if (Math.abs(dy) > 48 && Math.abs(dy) > Math.abs(dx)) {
-          trackingEdgeSwipe = false;
-        }
-      }, { passive: true });
-
-      document.addEventListener('touchend', () => {
-        trackingEdgeSwipe = false;
-      }, { passive: true });
-
-      // Gesto de swipe para esquerda fecha o menu lateral aberto
-      let sideCloseStartX = 0;
-      let sideCloseStartY = 0;
-      sideNav.addEventListener('touchstart', (e) => {
-        if (e.touches && e.touches.length === 1) {
-          sideCloseStartX = e.touches[0].clientX;
-          sideCloseStartY = e.touches[0].clientY;
-        }
-      }, { passive: true });
-
-      sideNav.addEventListener('touchend', (e) => {
-        if (!e.changedTouches || e.changedTouches.length !== 1) return;
-        const dx = e.changedTouches[0].clientX - sideCloseStartX;
-        const dy = e.changedTouches[0].clientY - sideCloseStartY;
-        if (dx <= -34 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-          setSidebarCollapsed(true);
-        }
-      }, { passive: true });
-
-      function switchTab(tabName, skipAutoLoad = false) {
-        activeTab = tabName;
-        tabBtns.forEach((btn) => {
-          const isActive = btn.dataset.tab === tabName;
-          btn.classList.toggle('active', isActive);
-          btn.setAttribute('aria-selected', String(isActive));
-        });
-
-        Object.keys(viewPanels).forEach((key) => {
-          viewPanels[key].classList.toggle('active', key === tabName);
-        });
-
-        if (tabName === 'palco') {
-          setSidebarCollapsed(true);
+        if (targetScreen === 'palco') {
+          closeStageDrawer();
+          setStageControlsCollapsed(true);
           enterFullscreenSafe();
           requestWakeLock();
-          if (!skipAutoLoad && currentIndex === -1 && filaAtual.length > 0) {
-            tocarMusicaDaFila(0, false);
-          } else if (currentStageMode === 'pdf' && currentPdfDoc) {
+          if (currentStageMode === 'pdf' && currentPdfDoc) {
             requestAnimationFrame(() => drawPdfPageToCanvas(currentPdfDoc, stageRenderToken));
           }
         } else {
+          closeStageDrawer();
           clearControlsHideTimer();
           setStageControlsCollapsed(true);
           exitFullscreenSafe();
           releaseWakeLock();
-          if (sidebarCollapsed) {
-            setSidebarCollapsed(false);
-          }
+          renderMainScreen();
         }
+        updateNowPlayingBanner();
       }
 
-      tabBtns.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          switchTab(btn.dataset.tab);
-          btn.blur();
-        });
+      btnReturnToStage.addEventListener('click', () => {
+        switchToScreen('palco');
       });
 
-      btnGoToMusicas.addEventListener('click', () => switchTab('musicas'));
+      btnStageBackToMain.addEventListener('click', () => {
+        switchToScreen('main');
+      });
 
       // ==========================================================
-      // LEITURA RECURSIVA DE PASTA (CAPACITOR NATIVO / PC / AVULSO)
+      // LEITURA RECURSIVA DE PASTA E AVULSOS
       // ==========================================================
-      function rebuildLibraryListAndSync() {
-        libraryList = Array.from(libraryMap.values()).sort((a, b) =>
-          a.title.localeCompare(b.title, 'pt-BR', { sensitivity: 'base' })
-        );
-
-        const categories = getAvailableCategories();
-        if (selectedCategory !== 'Todas' && !categories.includes(selectedCategory)) {
-          selectedCategory = 'Todas';
-        }
-
-        if (isAutoLibraryQueue && filaAtual.length > 0) {
-          const playingKey = currentIndex >= 0 && filaAtual[currentIndex] ? filaAtual[currentIndex].key : null;
-          filaAtual = libraryList.map((s) => buildPlayItemFromSong(s));
-          if (playingKey) {
-            const newIdx = filaAtual.findIndex((it) => it.key === playingKey);
-            if (newIdx !== -1) currentIndex = newIdx;
-          }
-        }
-
-        refreshPlayQueueFromLibrary();
-        renderCategoryFilters();
-        renderLibrary();
-        renderBloco();
-        renderSavedBlocos();
-        updateStageQueueMeta();
-      }
-
       function createEmptyLibraryEntry(key, title, category, source) {
         return {
           key,
@@ -2365,7 +2589,6 @@
           entry.mp3Url = playableUrl;
           entry.mp3Name = cleanFileName;
           entry.duration = null;
-          // Se o readdir ainda não listou o .pdf, salva pdfRelPath e pdfUri prováveis substituindo .mp3 -> .pdf
           if (!entry.pdfRelPath) {
             entry.pdfRelPath = fullPath.replace(/\.mp3$/i, '.pdf');
             entry.pdfCapacitorDir = externalDir;
@@ -2393,12 +2616,8 @@
         return false;
       }
 
-      // Leitura nativa recursiva via Capacitor Filesystem
-      async function scanCapacitorDirectoryRecursive(fsPlugin, externalDir, currentPath, relPath, topCategory, seenPaths) {
-        const res = await fsPlugin.readdir({
-          path: currentPath,
-          directory: externalDir
-        });
+      async function scanCapacitorDirectoryRecursive(fsPlugin, externalDir, currentPath, relPath, seenPaths) {
+        const res = await fsPlugin.readdir({ path: currentPath, directory: externalDir });
         const items = (res && Array.isArray(res.files)) ? res.files : [];
 
         for (const item of items) {
@@ -2432,26 +2651,21 @@
 
           if (isDir) {
             const nextRel = relPath ? `${relPath}/${name}` : name;
-            const nextCategory = topCategory || name;
-            await scanCapacitorDirectoryRecursive(fsPlugin, externalDir, childPath, nextRel, nextCategory, seenPaths);
+            await scanCapacitorDirectoryRecursive(fsPlugin, externalDir, childPath, nextRel, seenPaths);
           } else {
             if (ext !== 'mp3' && ext !== 'pdf') continue;
-
             if (!entryUri) {
               try {
                 const uriRes = await fsPlugin.getUri({ path: childPath, directory: externalDir });
-                if (uriRes && uriRes.uri) {
-                  entryUri = uriRes.uri;
-                }
+                if (uriRes && uriRes.uri) entryUri = uriRes.uri;
               } catch (e) {}
             }
-
             upsertCapacitorFileIntoLibrary(
               name,
               childPath,
               entryUri,
               relPath || '__root__',
-              topCategory || 'Geral',
+              relPath || 'Geral',
               externalDir
             );
           }
@@ -2468,8 +2682,7 @@
           for (const item of rootItems) {
             const name = typeof item === 'string' ? item : item.name;
             if (!name) continue;
-            const norm = normalizeForSearch(name);
-            if (norm === 'repertorio') {
+            if (normalizeForSearch(name) === 'repertorio') {
               const isDir = typeof item === 'string' ? true : (item.type ? item.type === 'directory' : true);
               if (isDir && !seenNorm.has(name.toLowerCase())) {
                 seenNorm.add(name.toLowerCase());
@@ -2479,11 +2692,8 @@
           }
         } catch (e) {}
 
-        if (matchedFolders.length > 0) {
-          return matchedFolders;
-        }
+        if (matchedFolders.length > 0) return matchedFolders;
 
-        // Fallback direto caso a listagem da raiz não retorne a pasta
         const candidates = ['Repertorio', 'Repertório'];
         for (const candidate of candidates) {
           try {
@@ -2524,7 +2734,6 @@
 
           showToast('Lendo pasta Repertório e subpastas...');
 
-          // Remove apenas entradas anteriores vindas de pasta (sem duplicar)
           for (const [k, entry] of Array.from(libraryMap.entries())) {
             if (entry.source === 'folder') {
               revokeEntryUrls(entry);
@@ -2534,14 +2743,13 @@
 
           const seenPaths = new Set();
           for (const rootFolder of repertorioFolders) {
-            await scanCapacitorDirectoryRecursive(fsPlugin, externalDir, rootFolder, '', '', seenPaths);
+            await scanCapacitorDirectoryRecursive(fsPlugin, externalDir, rootFolder, '', seenPaths);
           }
 
-          selectedCategory = 'Todas';
           rebuildLibraryListAndSync();
-
-          if (libraryList.length > 0) {
-            showToast(`Repertório carregado: ${libraryList.length} música(s)`);
+          const folderSongs = libraryList.filter((s) => s.source === 'folder');
+          if (folderSongs.length > 0) {
+            showToast(`Repertório carregado: ${folderSongs.length} música(s)`);
           } else {
             showToast('Nenhum arquivo .mp3 ou .pdf encontrado dentro de Repertório');
           }
@@ -2554,20 +2762,18 @@
         }
       }
 
-      // Leitura via File System Access API (Fallback para PC Desktop)
-      async function scanDirectoryRecursive(dirHandle, relPath, topCategory, collectedFiles) {
+      async function scanDirectoryRecursive(dirHandle, relPath, collectedFiles) {
         for await (const [name, handle] of dirHandle.entries()) {
           if (handle.kind === 'directory') {
             const nextRel = relPath ? `${relPath}/${name}` : name;
-            const nextCategory = topCategory || name;
-            await scanDirectoryRecursive(handle, nextRel, nextCategory, collectedFiles);
+            await scanDirectoryRecursive(handle, nextRel, collectedFiles);
           } else if (handle.kind === 'file') {
             const ext = getExtension(name);
             if (ext !== 'mp3' && ext !== 'pdf') continue;
             collectedFiles.push({
               handle,
               folderKey: relPath || '__root__',
-              category: topCategory || 'Geral'
+              category: relPath || 'Geral'
             });
           }
         }
@@ -2585,7 +2791,7 @@
         }
 
         const collectedFiles = [];
-        await scanDirectoryRecursive(dirHandle, '', '', collectedFiles);
+        await scanDirectoryRecursive(dirHandle, '', collectedFiles);
 
         let loadedFiles = 0;
         for (const item of collectedFiles) {
@@ -2599,24 +2805,41 @@
 
         savedDirHandle = dirHandle;
         updateReconnectButtonUI();
-        selectedCategory = 'Todas';
         rebuildLibraryListAndSync();
 
+        const folderSongs = libraryList.filter((s) => s.source === 'folder');
         if (loadedFiles > 0) {
-          showToast(`Pasta "${dirHandle.name}" carregada: ${libraryList.length} música(s)`);
+          showToast(`Pasta carregada: ${folderSongs.length} música(s)`);
         } else {
           showToast(`Nenhum arquivo .mp3 ou .pdf encontrado em "${dirHandle.name}"`);
         }
       }
 
-      btnLinkFolder.addEventListener('click', async () => {
+      function rebuildLibraryListAndSync() {
+        libraryList = Array.from(libraryMap.values()).sort((a, b) =>
+          a.title.localeCompare(b.title, 'pt-BR', { sensitivity: 'base' })
+        );
+
+        const subfolders = getAvailableSubfolders();
+        if (selectedSubfolder !== 'Todas' && !subfolders.includes(selectedSubfolder)) {
+          selectedSubfolder = 'Todas';
+        }
+
+        // Remove da seleção numerada apenas músicas que saíram totalmente da biblioteca
+        selectedOrderKeys = selectedOrderKeys.filter((k) => libraryMap.has(k));
+
+        refreshPlayQueueFromLibrary();
+        renderMainScreen();
+        renderStageQueueDrawer();
+      }
+
+      btnReadPasta.addEventListener('click', async () => {
         if (getCapacitorFilesystem()) {
           await loadFromCapacitorRepertorio(false);
           return;
         }
-
         if (!('showDirectoryPicker' in window)) {
-          showToast('Use "Selecionar Arquivos (Avulso)" para carregar seus arquivos .mp3 e .pdf.');
+          showToast('Use "Arquivos Avulsos" no navegador ou rode no tablet Android.');
           return;
         }
         try {
@@ -2646,14 +2869,13 @@
           if (perm === 'granted') {
             await loadFromDirectoryHandle(savedDirHandle);
           } else {
-            showToast('Permissão negada. Use "Ler Pasta Repertório" para escolher novamente.');
+            showToast('Permissão negada. Toque em "Ler / Atualizar Pasta".');
           }
-        } catch (err) {
-          showToast('Não foi possível reconectar à pasta salva. Vincule novamente.');
+        } catch (e) {
+          showToast('Não foi possível reconectar à pasta salva.');
         }
       });
 
-      // Fallback <input type="file" multiple accept=".mp3,.pdf"> para testes no PC e arquivos avulsos
       btnSelectFiles.addEventListener('click', () => {
         fileInput.click();
       });
@@ -2673,195 +2895,48 @@
         rebuildLibraryListAndSync();
 
         if (addedOrUpdated > 0) {
-          showToast(`${addedOrUpdated} arquivo(s) avulso(s) adicionado(s) · Total: ${libraryList.length}`);
+          const avulsoTotal = libraryList.filter((s) => s.source === 'avulso').length;
+          showToast(`${addedOrUpdated} arquivo(s) avulso(s) adicionado(s) · Total avulsos: ${avulsoTotal}`);
         }
       });
 
-      // Remover individual e Limpar Lista na aba Músicas
-      function removeSongFromLibrary(songKey) {
-        const entry = libraryMap.get(songKey);
-        if (!entry) return;
-        revokeEntryUrls(entry);
-        libraryMap.delete(songKey);
-
-        if (isAutoLibraryQueue && filaAtual.length > 0) {
-          const idxInQueue = filaAtual.findIndex((it) => it.key === songKey);
-          if (idxInQueue !== -1) {
-            removeBlocoItem(idxInQueue);
+      btnClearAvulsos.addEventListener('click', () => {
+        let removed = 0;
+        for (const [k, entry] of Array.from(libraryMap.entries())) {
+          if (entry.source === 'avulso') {
+            revokeEntryUrls(entry);
+            libraryMap.delete(k);
+            removed++;
           }
         }
-
-        rebuildLibraryListAndSync();
-        showToast(`"${entry.title}" removida da lista`);
-      }
-
-      btnClearLibrary.addEventListener('click', () => {
-        if (libraryMap.size === 0) return;
-        for (const entry of libraryMap.values()) {
-          revokeEntryUrls(entry);
+        if (removed > 0) {
+          rebuildLibraryListAndSync();
+          showToast('Arquivos avulsos limpos');
         }
-        libraryMap.clear();
-        selectedCategory = 'Todas';
-
-        if (isAutoLibraryQueue) {
-          isAutoLibraryQueue = false;
-          filaAtual = [];
-          tocarMusicaDaFila(-1, false);
-          showStageEmptyMessage(
-            'Palco pronto para tocar',
-            'Escolha uma música em <strong>Músicas</strong> clicando no nome, em <strong>▶ Tocar</strong> ou em <strong>+ Adicionar</strong>.',
-            true
-          );
-        }
-
-        rebuildLibraryListAndSync();
-        showToast('Lista de músicas limpa');
       });
-
-      // Filtros de categoria e busca
-      function getAvailableCategories() {
-        const set = new Set();
-        libraryList.forEach((song) => {
-          if (song.category) set.add(song.category);
-        });
-        return Array.from(set).sort((a, b) => a.localeCompare(b, 'pt-BR', { sensitivity: 'base' }));
-      }
-
-      function renderCategoryFilters() {
-        const categories = getAvailableCategories();
-        if (categories.length === 0) {
-          categoryFiltersEl.style.display = 'none';
-          categoryFiltersEl.innerHTML = '';
-          return;
-        }
-
-        categoryFiltersEl.style.display = 'flex';
-        categoryFiltersEl.innerHTML = '';
-
-        const allCats = ['Todas', ...categories];
-        allCats.forEach((cat) => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'filter-chip' + (selectedCategory === cat ? ' active' : '');
-          btn.textContent = cat;
-          btn.addEventListener('click', () => {
-            selectedCategory = cat;
-            renderCategoryFilters();
-            renderLibrary();
-          });
-          categoryFiltersEl.appendChild(btn);
-        });
-      }
-
-      searchInput.addEventListener('input', () => {
-        searchQuery = searchInput.value;
-        btnClearSearch.classList.toggle('visible', searchQuery.length > 0);
-        renderLibrary();
-      });
-
-      btnClearSearch.addEventListener('click', () => {
-        searchInput.value = '';
-        searchQuery = '';
-        btnClearSearch.classList.remove('visible');
-        renderLibrary();
-        searchInput.focus();
-      });
-
-      function renderLibrary() {
-        const total = libraryList.length;
-        const paired = libraryList.filter((s) => s.mp3Url && hasCifra(s)).length;
-        btnClearLibrary.disabled = total === 0;
-
-        if (total === 0) {
-          librarySummary.textContent = 'Nenhum arquivo carregado';
-          libraryListEl.innerHTML = `
-            <div class="empty-state">
-              <h3>Sua biblioteca está vazia</h3>
-              <p>Toque em <strong>📂 Ler Pasta Repertório</strong> para carregar automaticamente suas subpastas (MPB, PopRock, Gaúchas...) ou use <strong>📄 Selecionar Arquivos (Avulso)</strong> com arquivos <strong>.mp3</strong> e <strong>.pdf</strong>.</p>
-            </div>
-          `;
-          return;
-        }
-
-        librarySummary.textContent = `${total} música(s) · ${paired} pareada(s) (MP3 + PDF)`;
-
-        const normalizedQuery = normalizeForSearch(searchQuery);
-        const filtered = libraryList.filter((s) => {
-          const matchCategory = selectedCategory === 'Todas' || s.category === selectedCategory;
-          const matchSearch = !normalizedQuery || normalizeForSearch(s.title).includes(normalizedQuery);
-          return matchCategory && matchSearch;
-        });
-
-        if (filtered.length === 0) {
-          libraryListEl.innerHTML = `
-            <div class="empty-state">
-              <h3>Nenhuma música encontrada</h3>
-              <p>Nenhum resultado para o filtro atual${searchQuery ? ` ("${escapeHtml(searchQuery)}")` : ''}.</p>
-            </div>
-          `;
-          return;
-        }
-
-        libraryListEl.innerHTML = '';
-        filtered.forEach((song) => {
-          const status = getPairingLabel(song);
-          const catText = song.category ? `${escapeHtml(song.category)} · ` : '';
-          const durationText = song.duration ? ` · ${formatTime(song.duration)}` : '';
-          const card = document.createElement('div');
-          card.className = 'song-card';
-          card.innerHTML = `
-            <div class="song-info" style="cursor:pointer;" title="Clique para tocar com continuidade automática">
-              <div class="song-title" title="${escapeHtml(song.title)}">${escapeHtml(song.title)}</div>
-              <div class="song-meta tabular">
-                <span>${catText}</span>
-                <span class="${status.cls}">${status.text}</span>
-                <span>${durationText}</span>
-              </div>
-            </div>
-            <div class="song-actions">
-              <button class="btn-primary btn-play-now" type="button" style="min-height:44px; padding:0 14px; font-size:14px;">
-                ▶ Tocar
-              </button>
-              <button class="btn-secondary btn-add-bloco" type="button">
-                + Adicionar
-              </button>
-              <button class="btn-remove-inline btn-remove-lib" type="button" title="Remover música da lista" aria-label="Remover música">
-                ✕
-              </button>
-            </div>
-          `;
-
-          card.querySelector('.btn-play-now').addEventListener('click', (e) => {
-            e.stopPropagation();
-            playFromMusicas(song);
-          });
-
-          card.querySelector('.song-info').addEventListener('click', () => {
-            playFromMusicas(song);
-          });
-
-          const btnAdd = card.querySelector('.btn-add-bloco');
-          btnAdd.addEventListener('click', (e) => {
-            e.stopPropagation();
-            addToFila(song);
-            btnAdd.textContent = 'Na fila ✓';
-            setTimeout(() => {
-              btnAdd.textContent = '+ Adicionar';
-            }, 850);
-          });
-
-          card.querySelector('.btn-remove-lib').addEventListener('click', (e) => {
-            e.stopPropagation();
-            removeSongFromLibrary(song.key);
-          });
-
-          libraryListEl.appendChild(card);
-        });
-      }
 
       // ==========================================================
-      // FILA ÚNICA GLOBAL (filaAtual) — MEU BLOCO + PALCO + LOCALSTORAGE
+      // PERSISTÊNCIA DE BLOCOS SALVOS (localStorage + JSON EXPORT/IMPORT)
       // ==========================================================
+      function getSavedBlocos() {
+        try {
+          const raw = localStorage.getItem(STORAGE_BLOCOS_KEY);
+          if (!raw) return {};
+          const parsed = JSON.parse(raw);
+          return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch (e) {
+          return {};
+        }
+      }
+
+      function setSavedBlocos(data) {
+        try {
+          localStorage.setItem(STORAGE_BLOCOS_KEY, JSON.stringify(data));
+        } catch (e) {
+          showToast('Não foi possível salvar os blocos no armazenamento local');
+        }
+      }
+
       function findInLibrary(key, title) {
         if (key && libraryMap.has(key)) return libraryMap.get(key);
         const normKey = normalizeForSearch(title || key || '');
@@ -2874,6 +2949,666 @@
         return null;
       }
 
+      function getSetOfSongsInBlocks() {
+        const saved = getSavedBlocos();
+        const set = new Set();
+        const addItems = (items) => {
+          (items || []).forEach((it) => {
+            if (it.key) set.add(it.key);
+            if (it.title) set.add(normalizeForSearch(it.title));
+          });
+        };
+
+        if (checkedBlocoNames.length > 0) {
+          workingBlocoItems.forEach((it) => {
+            if (it.included) {
+              if (it.key) set.add(it.key);
+              if (it.title) set.add(normalizeForSearch(it.title));
+            }
+          });
+        } else {
+          Object.values(saved).forEach((b) => addItems(b.items));
+        }
+        return set;
+      }
+
+      function rebuildWorkingBlocoItems() {
+        const saved = getSavedBlocos();
+        checkedBlocoNames = checkedBlocoNames.filter((name) => Boolean(saved[name]));
+
+        const combined = [];
+        checkedBlocoNames.forEach((name) => {
+          const bloco = saved[name];
+          const items = Array.isArray(bloco && bloco.items) ? bloco.items : [];
+          items.forEach((it) => {
+            const lib = findInLibrary(it.key, it.title);
+            combined.push({
+              uid: createUid(),
+              key: lib ? lib.key : it.key,
+              title: lib ? lib.title : it.title,
+              sourceBloco: name,
+              included: true
+            });
+          });
+        });
+        workingBlocoItems = combined;
+      }
+
+      function openSaveBlockModal(titleText, hintText, initialName, itemsToSave) {
+        modalPendingItems = (itemsToSave || []).map((it) => ({ key: it.key, title: it.title }));
+        if (modalPendingItems.length === 0) {
+          showToast('Nenhuma música para salvar neste bloco');
+          return;
+        }
+        saveBlockModalTitle.textContent = titleText;
+        saveBlockModalHint.textContent = hintText;
+        modalBlockNameInput.value = initialName || '';
+        saveBlockModal.classList.add('open');
+        setTimeout(() => modalBlockNameInput.focus(), 40);
+      }
+
+      function closeSaveBlockModal() {
+        saveBlockModal.classList.remove('open');
+        modalPendingItems = [];
+      }
+
+      btnCancelSaveModal.addEventListener('click', closeSaveBlockModal);
+      saveBlockModal.addEventListener('click', (e) => {
+        if (e.target === saveBlockModal) closeSaveBlockModal();
+      });
+
+      saveBlockModalForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = modalBlockNameInput.value.trim();
+        if (!name) {
+          modalBlockNameInput.focus();
+          return;
+        }
+        if (modalPendingItems.length === 0) {
+          closeSaveBlockModal();
+          return;
+        }
+        const saved = getSavedBlocos();
+        saved[name] = {
+          name,
+          updatedAt: Date.now(),
+          items: modalPendingItems.map((it) => ({ key: it.key, title: it.title }))
+        };
+        setSavedBlocos(saved);
+        closeSaveBlockModal();
+        showToast(`Bloco "${name}" salvo (${saved[name].items.length} música(s))`);
+
+        if (activeMainMode === 'blocos') {
+          checkedBlocoNames = [name];
+          rebuildWorkingBlocoItems();
+        }
+        renderMainScreen();
+      });
+
+      // Salvar Alterações direto no mesmo bloco em 1 toque
+      btnSaveBlocoChanges.addEventListener('click', () => {
+        if (checkedBlocoNames.length !== 1) return;
+        const name = checkedBlocoNames[0];
+        const saved = getSavedBlocos();
+        if (!saved[name]) return;
+
+        const kept = workingBlocoItems.filter((it) => it.included);
+        if (kept.length === 0) {
+          showToast('Mantenha pelo menos 1 música marcada para salvar alterações');
+          return;
+        }
+
+        saved[name] = {
+          name,
+          updatedAt: Date.now(),
+          items: kept.map((it) => ({ key: it.key, title: it.title }))
+        };
+        setSavedBlocos(saved);
+        rebuildWorkingBlocoItems();
+        renderMainScreen();
+        showToast(`Alterações salvas no bloco "${name}"`);
+      });
+
+      btnSaveBlocoAsNew.addEventListener('click', () => {
+        const kept = workingBlocoItems.filter((it) => it.included);
+        if (kept.length === 0) {
+          showToast('Marque pelo menos 1 música para salvar');
+          return;
+        }
+        const suggested = checkedBlocoNames.length === 1
+          ? `${checkedBlocoNames[0]} (cópia)`
+          : '';
+        openSaveBlockModal(
+          'Salvar como Novo Bloco',
+          'Defina o nome do novo bloco mantendo a ordem e as faixas marcadas:',
+          suggested,
+          kept
+        );
+      });
+
+      btnNewEmptyBloco.addEventListener('click', () => {
+        if (filaAtual.length === 0) {
+          showToast('Selecione músicas em "Pasta Repertório" ou "Avulsos" usando as caixinhas ☑️');
+          return;
+        }
+        openSaveBlockModal(
+          'Salvar Fila Atual como Bloco',
+          'Salve a fila que está carregada no momento com um nome:',
+          '',
+          filaAtual
+        );
+      });
+
+      // ==========================================================
+      // SELEÇÃO NUMERADA (1, 2, 3...) E BARRA VERDE FLUTUANTE
+      // ==========================================================
+      function toggleSelectionKey(songKey) {
+        const idx = selectedOrderKeys.indexOf(songKey);
+        if (idx === -1) {
+          selectedOrderKeys.push(songKey);
+        } else {
+          selectedOrderKeys.splice(idx, 1);
+        }
+        renderMainScreen();
+      }
+
+      function updateSelectionFloatingBarUI() {
+        const count = selectedOrderKeys.length;
+        const showBar = activeScreen === 'main' && activeMainMode !== 'blocos' && count > 0;
+        selectionFloatingBar.classList.toggle('visible', showBar);
+        mainScrollArea.classList.toggle('with-selection-bar', showBar);
+
+        btnPlaySelectedOrder.textContent = `▶ Tocar na Ordem (${count})`;
+        btnPlaySelectedRandom.textContent = `🔀 Tocar Aleatório (${count})`;
+      }
+
+      btnPlaySelectedOrder.addEventListener('click', () => {
+        const songs = selectedOrderKeys.map((k) => libraryMap.get(k)).filter(Boolean);
+        if (songs.length === 0) return;
+        startQueueAndOpenStage(songs, 0);
+      });
+
+      btnPlaySelectedRandom.addEventListener('click', () => {
+        const songs = selectedOrderKeys.map((k) => libraryMap.get(k)).filter(Boolean);
+        if (songs.length === 0) return;
+        startQueueAndOpenStage(shuffleArray(songs), 0);
+      });
+
+      btnSaveSelectedAsBlock.addEventListener('click', () => {
+        const songs = selectedOrderKeys.map((k) => libraryMap.get(k)).filter(Boolean);
+        if (songs.length === 0) return;
+        openSaveBlockModal(
+          'Salvar Seleção como Bloco',
+          `Salvando ${songs.length} música(s) na ordem numerada (1, 2, 3...):`,
+          '',
+          songs
+        );
+      });
+
+      btnClearSelection.addEventListener('click', () => {
+        selectedOrderKeys = [];
+        renderMainScreen();
+      });
+
+      // ==========================================================
+      // RENDERIZAÇÃO DA TELA PRINCIPAL UNIFICADA
+      // ==========================================================
+      function getAvailableSubfolders() {
+        const set = new Set();
+        libraryList.forEach((song) => {
+          if (song.source === 'folder' && song.category) {
+            set.add(song.category);
+          }
+        });
+        return Array.from(set).sort((a, b) => a.localeCompare(b, 'pt-BR', { sensitivity: 'base' }));
+      }
+
+      function getVisibleFolderOrAvulsoSongs() {
+        const q = normalizeForSearch(searchQuery);
+        if (activeMainMode === 'pasta') {
+          return libraryList.filter((s) => {
+            if (s.source !== 'folder') return false;
+            const matchFolder = selectedSubfolder === 'Todas' || s.category === selectedSubfolder;
+            const matchSearch = !q || normalizeForSearch(s.title).includes(q);
+            return matchFolder && matchSearch;
+          });
+        }
+        if (activeMainMode === 'avulsos') {
+          return libraryList.filter((s) => {
+            if (s.source !== 'avulso') return false;
+            return !q || normalizeForSearch(s.title).includes(q);
+          });
+        }
+        return [];
+      }
+
+      function setMainMode(mode) {
+        activeMainMode = mode;
+        modeBtnPasta.classList.toggle('active', mode === 'pasta');
+        modeBtnPasta.setAttribute('aria-selected', String(mode === 'pasta'));
+        modeBtnBlocos.classList.toggle('active', mode === 'blocos');
+        modeBtnBlocos.setAttribute('aria-selected', String(mode === 'blocos'));
+        modeBtnAvulsos.classList.toggle('active', mode === 'avulsos');
+        modeBtnAvulsos.setAttribute('aria-selected', String(mode === 'avulsos'));
+
+        ctxPasta.style.display = mode === 'pasta' ? 'block' : 'none';
+        ctxBlocos.style.display = mode === 'blocos' ? 'block' : 'none';
+        ctxAvulsos.style.display = mode === 'avulsos' ? 'block' : 'none';
+
+        if (mode === 'blocos') {
+          rebuildWorkingBlocoItems();
+        }
+        renderMainScreen();
+      }
+
+      modeBtnPasta.addEventListener('click', () => setMainMode('pasta'));
+      modeBtnBlocos.addEventListener('click', () => setMainMode('blocos'));
+      modeBtnAvulsos.addEventListener('click', () => setMainMode('avulsos'));
+
+      searchInput.addEventListener('input', () => {
+        searchQuery = searchInput.value;
+        btnClearSearch.classList.toggle('visible', searchQuery.length > 0);
+        renderMainScreen();
+      });
+
+      btnClearSearch.addEventListener('click', () => {
+        searchInput.value = '';
+        searchQuery = '';
+        btnClearSearch.classList.remove('visible');
+        renderMainScreen();
+        searchInput.focus();
+      });
+
+      function renderSubfolderBar() {
+        const subfolders = getAvailableSubfolders();
+        if (subfolders.length === 0) {
+          subfolderFilterBar.style.display = 'none';
+          subfolderFilterBar.innerHTML = '';
+          return;
+        }
+
+        subfolderFilterBar.style.display = 'flex';
+        subfolderFilterBar.innerHTML = '';
+
+        ['Todas', ...subfolders].forEach((folder) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'filter-btn' + (selectedSubfolder === folder ? ' active' : '');
+          btn.textContent = folder;
+          btn.addEventListener('click', () => {
+            selectedSubfolder = folder;
+            renderMainScreen();
+          });
+          subfolderFilterBar.appendChild(btn);
+        });
+      }
+
+      function renderSavedBlocosSection() {
+        const saved = getSavedBlocos();
+        const entries = Object.values(saved).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        blocosCountLabel.textContent = `(${entries.length})`;
+
+        if (entries.length === 0) {
+          savedBlocosContainer.innerHTML = `
+            <div class="empty-state" style="padding:24px 16px;">
+              <h3>Nenhum bloco salvo</h3>
+              <p>Em <strong>Pasta Repertório</strong> ou <strong>Arquivos Avulsos</strong>, marque as caixinhas das músicas (1, 2, 3...) e toque em <strong>💾 Salvar como Bloco</strong>.</p>
+            </div>
+          `;
+          return;
+        }
+
+        savedBlocosContainer.innerHTML = '';
+        entries.forEach((bloco) => {
+          const items = Array.isArray(bloco.items) ? bloco.items : [];
+          const isChecked = checkedBlocoNames.includes(bloco.name);
+          const isPreviewOpen = expandedPreviewBlocos.has(bloco.name);
+          const isConfirmingDelete = pendingDeleteBlocoName === bloco.name;
+
+          const card = document.createElement('div');
+          card.className = 'block-card' + (isChecked ? ' checked' : '');
+
+          const previewRowsHtml = items.map((it, idx) => {
+            const lib = findInLibrary(it.key, it.title);
+            const durText = lib && lib.duration ? formatTime(lib.duration) : '—';
+            return `
+              <div class="block-preview-row tabular">
+                <span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${idx + 1}. ${escapeHtml(it.title)}</span>
+                <span>${durText}</span>
+              </div>
+            `;
+          }).join('');
+
+          card.innerHTML = `
+            <div class="block-card-row">
+              <div class="block-select-area" title="Marcar para somar na lista abaixo">
+                <button class="big-check-btn ${isChecked ? 'accent-checked' : ''}" type="button" aria-pressed="${isChecked}" aria-label="Selecionar bloco ${escapeHtml(bloco.name)}">
+                  ${isChecked ? '✓' : ''}
+                </button>
+                <div class="song-info">
+                  <div class="song-title">${escapeHtml(bloco.name)}</div>
+                  <div class="song-meta tabular">${escapeHtml(formatTotalMinutesSummary(items))}</div>
+                </div>
+              </div>
+              <div class="toolbar-actions" style="flex-shrink:0;">
+                <button class="btn-secondary btn-toggle-preview" type="button" style="min-height:42px; min-width:44px; padding:0 12px;" title="Ver prévia das músicas">
+                  ${isPreviewOpen ? '▲' : '▼'}
+                </button>
+                <button class="btn-danger-ghost btn-del-bloco" type="button" style="min-height:42px;">
+                  ${isConfirmingDelete ? 'Confirmar?' : 'Excluir'}
+                </button>
+              </div>
+            </div>
+            <div class="block-preview-list ${isPreviewOpen ? 'open' : ''}">
+              ${previewRowsHtml || '<div class="meta-line">Bloco sem músicas</div>'}
+            </div>
+          `;
+
+          card.querySelector('.block-select-area').addEventListener('click', () => {
+            const pos = checkedBlocoNames.indexOf(bloco.name);
+            if (pos === -1) {
+              checkedBlocoNames.push(bloco.name);
+            } else {
+              checkedBlocoNames.splice(pos, 1);
+            }
+            rebuildWorkingBlocoItems();
+            renderMainScreen();
+          });
+
+          card.querySelector('.btn-toggle-preview').addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (expandedPreviewBlocos.has(bloco.name)) {
+              expandedPreviewBlocos.delete(bloco.name);
+            } else {
+              expandedPreviewBlocos.add(bloco.name);
+            }
+            renderMainScreen();
+          });
+
+          card.querySelector('.btn-del-bloco').addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (pendingDeleteBlocoName === bloco.name) {
+              if (pendingDeleteTimer) clearTimeout(pendingDeleteTimer);
+              pendingDeleteBlocoName = null;
+              const current = getSavedBlocos();
+              delete current[bloco.name];
+              setSavedBlocos(current);
+              checkedBlocoNames = checkedBlocoNames.filter((n) => n !== bloco.name);
+              rebuildWorkingBlocoItems();
+              renderMainScreen();
+              showToast(`Bloco "${bloco.name}" excluído`);
+            } else {
+              pendingDeleteBlocoName = bloco.name;
+              renderMainScreen();
+              if (pendingDeleteTimer) clearTimeout(pendingDeleteTimer);
+              pendingDeleteTimer = setTimeout(() => {
+                pendingDeleteBlocoName = null;
+                renderMainScreen();
+              }, 3000);
+            }
+          });
+
+          savedBlocosContainer.appendChild(card);
+        });
+      }
+
+      function renderMainScreen() {
+        const folderSongs = libraryList.filter((s) => s.source === 'folder');
+        const folderPaired = folderSongs.filter((s) => s.mp3Url && hasCifra(s)).length;
+        const avulsoSongs = libraryList.filter((s) => s.source === 'avulso');
+        const avulsoPaired = avulsoSongs.filter((s) => s.mp3Url && hasCifra(s)).length;
+
+        avulsosCountLabel.textContent = `(${avulsoSongs.length})`;
+        btnClearAvulsos.disabled = avulsoSongs.length === 0;
+
+        if (folderSongs.length === 0) {
+          pastaSummary.textContent = 'Nenhuma música carregada da pasta Repertório';
+        } else {
+          pastaSummary.textContent = `${folderSongs.length} música(s) · ${folderPaired} pareada(s) (MP3 + PDF)`;
+        }
+
+        if (avulsoSongs.length === 0) {
+          avulsosSummary.textContent = 'Carregue pares de .mp3 e .pdf avulsos (somam à lista sem apagar anteriores)';
+        } else {
+          avulsosSummary.textContent = `${avulsoSongs.length} avulsa(s) · ${avulsoPaired} pareada(s) (MP3 + PDF)`;
+        }
+
+        renderSubfolderBar();
+        renderSavedBlocosSection();
+
+        const songsInBlockSet = getSetOfSongsInBlocks();
+        const currentPlayingKey = currentIndex >= 0 && filaAtual[currentIndex] ? filaAtual[currentIndex].key : null;
+
+        if (activeMainMode === 'pasta' || activeMainMode === 'avulsos') {
+          btnSaveBlocoChanges.style.display = 'none';
+          btnSaveBlocoAsNew.style.display = 'none';
+
+          const visible = getVisibleFolderOrAvulsoSongs();
+          if (visible.length === 0) {
+            listHeaderBar.style.display = 'none';
+            if (activeMainMode === 'pasta') {
+              mainSongList.innerHTML = folderSongs.length === 0
+                ? `<div class="empty-state"><h3>Pasta Repertório não carregada</h3><p>Toque em <strong>📂 Ler / Atualizar Pasta</strong> para escanear sua pasta <strong>Repertório</strong> e subpastas.</p></div>`
+                : `<div class="empty-state"><h3>Nenhuma música encontrada</h3><p>Nenhuma música corresponde à subpasta/busca atual.</p></div>`;
+            } else {
+              mainSongList.innerHTML = avulsoSongs.length === 0
+                ? `<div class="empty-state"><h3>Nenhum arquivo avulso</h3><p>Toque em <strong>📄 Selecionar Arquivos</strong> para escolher arquivos <strong>.mp3</strong> e <strong>.pdf</strong> avulsos.</p></div>`
+                : `<div class="empty-state"><h3>Nenhuma música encontrada</h3><p>Nenhum arquivo avulso corresponde à busca atual.</p></div>`;
+            }
+            updateSelectionFloatingBarUI();
+            return;
+          }
+
+          listHeaderBar.style.display = 'flex';
+          if (activeMainMode === 'pasta') {
+            listHeaderTitle.textContent = selectedSubfolder === 'Todas'
+              ? 'Todas as subpastas'
+              : `Subpasta: ${selectedSubfolder}`;
+            btnPlayAllVisible.textContent = '▶ Tocar Pasta';
+          } else {
+            listHeaderTitle.textContent = 'Arquivos Avulsos';
+            btnPlayAllVisible.textContent = '▶ Tocar Lista';
+          }
+          listHeaderSub.textContent = formatTotalMinutesSummary(visible);
+
+          mainSongList.innerHTML = '';
+          visible.forEach((song, idx) => {
+            const status = getPairingLabel(song);
+            const durText = song.duration ? ` · ${formatTime(song.duration)}` : '';
+            const selIndex = selectedOrderKeys.indexOf(song.key);
+            const isSelected = selIndex !== -1;
+            const inBlock = songsInBlockSet.has(song.key) || songsInBlockSet.has(normalizeForSearch(song.title));
+            const isPlaying = currentPlayingKey === song.key;
+
+            const row = document.createElement('div');
+            row.className = 'song-row'
+              + (isSelected ? ' selected-row' : '')
+              + (isPlaying ? ' playing-row' : '');
+
+            row.innerHTML = `
+              <button class="btn-row-play" type="button" title="Tocar esta música e seguir a lista visível" aria-label="Tocar ${escapeHtml(song.title)}">
+                ▶
+              </button>
+              <div class="song-info" title="Toque para abrir e seguir esta subpasta">
+                <div class="song-title">${escapeHtml(song.title)}</div>
+                <div class="song-meta tabular">
+                  <span>${escapeHtml(song.category)}</span>
+                  <span aria-hidden="true">·</span>
+                  <span class="${status.cls}">${status.text}</span>
+                  <span>${durText}</span>
+                  ${inBlock ? '<span aria-hidden="true">·</span><span class="in-block-text">✓ No bloco</span>' : ''}
+                </div>
+              </div>
+              <button class="big-check-btn ${isSelected ? 'checked' : ''}" type="button" aria-pressed="${isSelected}" aria-label="Selecionar ${escapeHtml(song.title)}">
+                ${isSelected ? String(selIndex + 1) : '☐'}
+              </button>
+            `;
+
+            const triggerPlaySubfolder = () => {
+              // Fila segue exclusivamente as músicas visíveis desta subpasta/lista até o fim!
+              startQueueAndOpenStage(visible, idx);
+            };
+
+            row.querySelector('.btn-row-play').addEventListener('click', (e) => {
+              e.stopPropagation();
+              triggerPlaySubfolder();
+            });
+
+            row.querySelector('.song-info').addEventListener('click', () => {
+              triggerPlaySubfolder();
+            });
+
+            row.querySelector('.big-check-btn').addEventListener('click', (e) => {
+              e.stopPropagation();
+              toggleSelectionKey(song.key);
+            });
+
+            mainSongList.appendChild(row);
+          });
+
+          updateSelectionFloatingBarUI();
+          return;
+        }
+
+        // MODO 2: BLOCOS (lista somada dos blocos marcados)
+        updateSelectionFloatingBarUI();
+        if (checkedBlocoNames.length === 0) {
+          listHeaderBar.style.display = 'none';
+          btnSaveBlocoChanges.style.display = 'none';
+          btnSaveBlocoAsNew.style.display = 'none';
+          mainSongList.innerHTML = `
+            <div class="empty-state">
+              <h3>Selecione um ou mais blocos acima</h3>
+              <p>Marque a caixinha ao lado de qualquer bloco salvo para somar suas músicas aqui, reordenar com <strong>↑ ↓</strong>, desmarcar faixas avulsas e tocar.</p>
+            </div>
+          `;
+          return;
+        }
+
+        const q = normalizeForSearch(searchQuery);
+        const includedItems = workingBlocoItems.filter((it) => it.included);
+        const visibleWorking = q
+          ? workingBlocoItems.filter((it) => normalizeForSearch(it.title).includes(q))
+          : workingBlocoItems;
+
+        listHeaderBar.style.display = 'flex';
+        listHeaderTitle.textContent = checkedBlocoNames.length === 1
+          ? `Bloco: ${checkedBlocoNames[0]}`
+          : `${checkedBlocoNames.length} Blocos somados (${checkedBlocoNames.join(' + ')})`;
+        listHeaderSub.textContent = formatTotalMinutesSummary(includedItems);
+        btnPlayAllVisible.textContent = '▶ Tocar Bloco';
+        btnPlayAllVisible.disabled = includedItems.length === 0;
+        btnShuffleVisible.disabled = includedItems.length === 0;
+
+        btnSaveBlocoChanges.style.display = checkedBlocoNames.length === 1 ? 'inline-flex' : 'none';
+        btnSaveBlocoAsNew.style.display = workingBlocoItems.length > 0 ? 'inline-flex' : 'none';
+
+        if (visibleWorking.length === 0) {
+          mainSongList.innerHTML = `
+            <div class="empty-state">
+              <h3>Nenhuma música neste bloco</h3>
+              <p>${q ? 'Nenhuma música corresponde à busca.' : 'Este bloco está vazio.'}</p>
+            </div>
+          `;
+          return;
+        }
+
+        mainSongList.innerHTML = '';
+        visibleWorking.forEach((item) => {
+          const fullIdx = workingBlocoItems.indexOf(item);
+          const lib = findInLibrary(item.key, item.title);
+          const status = getPairingLabel(lib);
+          const durText = lib && lib.duration ? ` · ${formatTime(lib.duration)}` : '';
+          const isPlaying = currentPlayingKey === (lib ? lib.key : item.key);
+
+          const row = document.createElement('div');
+          row.className = 'song-row'
+            + (item.included ? '' : ' excluded-row')
+            + (isPlaying ? ' playing-row' : '');
+
+          row.innerHTML = `
+            <button class="big-check-btn ${item.included ? 'checked' : ''}" type="button" title="Incluir/desmarcar faixa antes de tocar" aria-pressed="${item.included}">
+              ${item.included ? '✓' : '☐'}
+            </button>
+            <button class="btn-row-play" type="button" title="Iniciar bloco a partir desta faixa" aria-label="Iniciar em ${escapeHtml(item.title)}">
+              ▶
+            </button>
+            <div class="song-info">
+              <div class="song-title">${fullIdx + 1}. ${escapeHtml(item.title)}</div>
+              <div class="song-meta tabular">
+                ${checkedBlocoNames.length > 1 ? `<span>${escapeHtml(item.sourceBloco)}</span><span aria-hidden="true">·</span>` : ''}
+                <span class="${status.cls}">${status.text}</span>
+                <span>${durText}</span>
+              </div>
+            </div>
+            <div class="reorder-group">
+              <button class="btn-order btn-up" type="button" ${fullIdx === 0 ? 'disabled' : ''} aria-label="Subir">↑</button>
+              <button class="btn-order btn-down" type="button" ${fullIdx === workingBlocoItems.length - 1 ? 'disabled' : ''} aria-label="Descer">↓</button>
+            </div>
+          `;
+
+          row.querySelector('.big-check-btn').addEventListener('click', () => {
+            item.included = !item.included;
+            renderMainScreen();
+          });
+
+          const playFromThisTrackInBloco = () => {
+            if (!item.included) item.included = true;
+            const queueTracks = workingBlocoItems.filter((it) => it.included);
+            const startIdx = Math.max(0, queueTracks.indexOf(item));
+            startQueueAndOpenStage(queueTracks, startIdx);
+          };
+
+          row.querySelector('.btn-row-play').addEventListener('click', playFromThisTrackInBloco);
+          row.querySelector('.song-info').addEventListener('click', playFromThisTrackInBloco);
+
+          row.querySelector('.btn-up').addEventListener('click', () => {
+            if (fullIdx <= 0) return;
+            const tmp = workingBlocoItems[fullIdx - 1];
+            workingBlocoItems[fullIdx - 1] = workingBlocoItems[fullIdx];
+            workingBlocoItems[fullIdx] = tmp;
+            renderMainScreen();
+          });
+
+          row.querySelector('.btn-down').addEventListener('click', () => {
+            if (fullIdx >= workingBlocoItems.length - 1) return;
+            const tmp = workingBlocoItems[fullIdx + 1];
+            workingBlocoItems[fullIdx + 1] = workingBlocoItems[fullIdx];
+            workingBlocoItems[fullIdx] = tmp;
+            renderMainScreen();
+          });
+
+          mainSongList.appendChild(row);
+        });
+      }
+
+      btnPlayAllVisible.addEventListener('click', () => {
+        if (activeMainMode === 'blocos') {
+          const items = workingBlocoItems.filter((it) => it.included);
+          if (items.length === 0) return;
+          startQueueAndOpenStage(items, 0);
+        } else {
+          const visible = getVisibleFolderOrAvulsoSongs();
+          if (visible.length === 0) return;
+          startQueueAndOpenStage(visible, 0);
+        }
+      });
+
+      btnShuffleVisible.addEventListener('click', () => {
+        if (activeMainMode === 'blocos') {
+          const items = workingBlocoItems.filter((it) => it.included);
+          if (items.length === 0) return;
+          startQueueAndOpenStage(shuffleArray(items), 0);
+        } else {
+          const visible = getVisibleFolderOrAvulsoSongs();
+          if (visible.length === 0) return;
+          startQueueAndOpenStage(shuffleArray(visible), 0);
+        }
+      });
+
+      // ==========================================================
+      // FILA ATUAL & REPRODUÇÃO NO PALCO
+      // ==========================================================
       function buildPlayItemFromSong(songOrItem) {
         const lib = findInLibrary(songOrItem.key, songOrItem.title);
         return {
@@ -2897,325 +3632,30 @@
         if (currentIndex >= 0 && currentIndex < filaAtual.length) {
           const currentItem = filaAtual[currentIndex];
           if (currentItem.mp3Url && !audio.src) {
-            noAudioNote.classList.remove('visible');
+            noAudioBadge.style.display = 'none';
             audio.src = currentItem.mp3Url;
             audio.load();
           }
           if (hasCifra(currentItem) && currentStageMode === 'empty') {
             limparERenderizarCifra(currentItem);
           }
-          updateTransportButtons();
+          updateStageControlsState();
         }
       }
 
-      function updateStageQueueMeta() {
-        if (currentIndex >= 0 && currentIndex < filaAtual.length) {
-          const currentItem = filaAtual[currentIndex];
-          stageTrackLabel.textContent = `Música ${currentIndex + 1} de ${filaAtual.length} - ${currentItem.title}`;
-        } else {
-          stageTrackLabel.textContent = 'Nenhuma música na fila';
-        }
-        updateTransportButtons();
+      function startQueueAndOpenStage(rawItems, startIndex = 0) {
+        if (!rawItems || rawItems.length === 0) return;
+        filaAtual = rawItems.map((it) => buildPlayItemFromSong(it));
+        const safeIdx = Math.max(0, Math.min(startIndex, filaAtual.length - 1));
+        switchToScreen('palco');
+        tocarMusicaDaFila(safeIdx, true);
       }
 
-      function addToFila(song) {
-        isAutoLibraryQueue = false;
-        const estavaVazia = filaAtual.length === 0;
-        const item = buildPlayItemFromSong(song);
-        filaAtual.push(item);
-
-        if (estavaVazia) {
-          renderBloco();
-          setStageControlsCollapsed(true);
-          switchTab('palco', true);
-          tocarMusicaDaFila(0, true);
-          showToast(`"${item.title}" iniciada na fila`);
-        } else {
-          renderBloco();
-          updateStageQueueMeta();
-          showToast(`"${item.title}" adicionada à fila (${filaAtual.length})`);
+      function clearInterTrackTimer() {
+        if (interTrackTimer) {
+          clearTimeout(interTrackTimer);
+          interTrackTimer = null;
         }
-      }
-
-      function moveBlocoItem(index, delta) {
-        const target = index + delta;
-        if (target < 0 || target >= filaAtual.length) return;
-        isAutoLibraryQueue = false;
-        const playingUid = currentIndex >= 0 && filaAtual[currentIndex] ? filaAtual[currentIndex].uid : null;
-
-        const temp = filaAtual[index];
-        filaAtual[index] = filaAtual[target];
-        filaAtual[target] = temp;
-
-        if (playingUid) {
-          currentIndex = filaAtual.findIndex((it) => it.uid === playingUid);
-        }
-
-        renderBloco();
-        updateStageQueueMeta();
-      }
-
-      function removeBlocoItem(index) {
-        isAutoLibraryQueue = false;
-        const wasPlayingCurrent = index === currentIndex;
-        const playingUid = !wasPlayingCurrent && currentIndex >= 0 && filaAtual[currentIndex]
-          ? filaAtual[currentIndex].uid
-          : null;
-
-        filaAtual.splice(index, 1);
-
-        if (filaAtual.length === 0) {
-          tocarMusicaDaFila(-1, false);
-          showStageEmptyMessage(
-            'Palco pronto para tocar',
-            'Escolha uma música em <strong>Músicas</strong> clicando no nome, em <strong>▶ Tocar</strong> ou em <strong>+ Adicionar</strong>.',
-            true
-          );
-        } else if (wasPlayingCurrent) {
-          const nextIdx = Math.min(index, filaAtual.length - 1);
-          tocarMusicaDaFila(nextIdx, false);
-        } else if (playingUid) {
-          currentIndex = filaAtual.findIndex((it) => it.uid === playingUid);
-        }
-
-        renderBloco();
-        updateStageQueueMeta();
-      }
-
-      btnClearBloco.addEventListener('click', () => {
-        isAutoLibraryQueue = false;
-        filaAtual = [];
-        tocarMusicaDaFila(-1, false);
-        showStageEmptyMessage(
-          'Palco pronto para tocar',
-          'Escolha uma música em <strong>Músicas</strong> clicando no nome, em <strong>▶ Tocar</strong> ou em <strong>+ Adicionar</strong>.',
-          true
-        );
-        renderBloco();
-        showToast('Fila limpa');
-      });
-
-      btnStartBloco.addEventListener('click', () => {
-        if (filaAtual.length === 0) return;
-        isAutoLibraryQueue = false;
-        filaAtual = filaAtual.map((item) => buildPlayItemFromSong(item));
-        setStageControlsCollapsed(true);
-        switchTab('palco', true);
-        tocarMusicaDaFila(0, true);
-      });
-
-      function renderBloco() {
-        const count = filaAtual.length;
-        blocoCountBadge.textContent = `(${count})`;
-
-        let totalDuration = 0;
-        let tracksWithDuration = 0;
-        filaAtual.forEach((item) => {
-          const libEntry = findInLibrary(item.key, item.title);
-          if (libEntry && isFinite(libEntry.duration) && libEntry.duration > 0) {
-            totalDuration += libEntry.duration;
-            tracksWithDuration++;
-          }
-        });
-
-        const countText = count === 1 ? '1 música' : `${count} músicas`;
-        const durationLabel = count > 0 && tracksWithDuration < count
-          ? `Duração total: ${formatTime(totalDuration)} (${tracksWithDuration}/${count} faixas com MP3)`
-          : `Duração total: ${formatTime(totalDuration)}`;
-
-        blocoSummary.textContent = `${countText} · ${durationLabel}`;
-        btnStartBloco.disabled = count === 0;
-        btnClearBloco.disabled = count === 0;
-
-        if (count === 0) {
-          blocoListEl.innerHTML = `
-            <div class="empty-state">
-              <h3>Sua fila está vazia</h3>
-              <p>Vá até <strong>Músicas</strong> e toque em <strong>+ Adicionar</strong> ou carregue um dos seus <strong>Blocos Salvos</strong> acima.</p>
-            </div>
-          `;
-          return;
-        }
-
-        blocoListEl.innerHTML = '';
-        filaAtual.forEach((item, index) => {
-          const libEntry = findInLibrary(item.key, item.title);
-          const status = getPairingLabel(libEntry);
-          const durStr = libEntry && libEntry.duration ? ` · ${formatTime(libEntry.duration)}` : '';
-          const isCurrent = index === currentIndex;
-
-          const card = document.createElement('div');
-          card.className = 'song-card' + (isCurrent ? ' active-track' : '');
-          card.innerHTML = `
-            <div style="display:flex; align-items:center; gap:12px; min-width:0; flex:1;">
-              <span class="order-num tabular">${index + 1}</span>
-              <div class="song-info">
-                <div class="song-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}${isCurrent ? ' · No Palco' : ''}</div>
-                <div class="song-meta tabular">
-                  <span class="${status.cls}">${status.text}</span>
-                  <span>${durStr}</span>
-                </div>
-              </div>
-            </div>
-            <div class="song-actions">
-              <button class="btn-icon btn-up" type="button" ${index === 0 ? 'disabled' : ''} aria-label="Subir">
-                Subir
-              </button>
-              <button class="btn-icon btn-down" type="button" ${index === count - 1 ? 'disabled' : ''} aria-label="Descer">
-                Descer
-              </button>
-              <button class="btn-danger-ghost btn-remove" type="button" aria-label="Remover">
-                Remover
-              </button>
-            </div>
-          `;
-
-          card.querySelector('.btn-up').addEventListener('click', () => moveBlocoItem(index, -1));
-          card.querySelector('.btn-down').addEventListener('click', () => moveBlocoItem(index, 1));
-          card.querySelector('.btn-remove').addEventListener('click', () => removeBlocoItem(index));
-
-          blocoListEl.appendChild(card);
-        });
-      }
-
-      // Persistência de múltiplos blocos no localStorage
-      function getSavedBlocos() {
-        try {
-          const raw = localStorage.getItem(STORAGE_BLOCOS_KEY);
-          if (!raw) return {};
-          const parsed = JSON.parse(raw);
-          return parsed && typeof parsed === 'object' ? parsed : {};
-        } catch (e) {
-          return {};
-        }
-      }
-
-      function setSavedBlocos(data) {
-        try {
-          localStorage.setItem(STORAGE_BLOCOS_KEY, JSON.stringify(data));
-        } catch (e) {
-          showToast('Não foi possível salvar no armazenamento local');
-        }
-      }
-
-      saveBlocoForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const name = blocoNameInput.value.trim();
-        if (!name) {
-          showToast('Digite um nome para salvar o bloco (ex: MPB 1)');
-          blocoNameInput.focus();
-          return;
-        }
-        if (filaAtual.length === 0) {
-          showToast('Adicione pelo menos uma música antes de salvar');
-          return;
-        }
-
-        const saved = getSavedBlocos();
-        saved[name] = {
-          name,
-          updatedAt: Date.now(),
-          items: filaAtual.map((item) => ({ key: item.key, title: item.title }))
-        };
-        setSavedBlocos(saved);
-        blocoNameInput.value = '';
-        renderSavedBlocos();
-        showToast(`Bloco "${name}" salvo`);
-      });
-
-      function renderSavedBlocos() {
-        const saved = getSavedBlocos();
-        const entries = Object.values(saved).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-
-        if (entries.length === 0) {
-          savedBlocosListEl.innerHTML = `
-            <div class="meta-line" style="padding: 4px 2px;">Nenhum bloco salvo ainda. Monte sua fila e salve com um nome (ex: MPB 1, MPB 2).</div>
-          `;
-          return;
-        }
-
-        savedBlocosListEl.innerHTML = '';
-        entries.forEach((bloco) => {
-          const items = Array.isArray(bloco.items) ? bloco.items : [];
-          const readyCount = items.filter((it) => Boolean(findInLibrary(it.key, it.title))).length;
-
-          const row = document.createElement('div');
-          row.className = 'saved-item';
-          row.innerHTML = `
-            <div class="song-info">
-              <div class="song-title">${escapeHtml(bloco.name)}</div>
-              <div class="song-meta tabular">
-                <span>${items.length} música(s)</span>
-                ${libraryList.length > 0 ? `<span class="${readyCount === items.length ? 'status-ready' : 'status-warn'}">· ${readyCount}/${items.length} vinculada(s)</span>` : ''}
-              </div>
-            </div>
-            <div class="song-actions">
-              <button class="btn-success btn-load-saved" type="button">Carregar</button>
-              <button class="btn-danger-ghost btn-del-saved" type="button">Excluir</button>
-            </div>
-          `;
-
-          row.querySelector('.btn-load-saved').addEventListener('click', () => {
-            isAutoLibraryQueue = false;
-            filaAtual = items.map((it) => buildPlayItemFromSong({
-              uid: createUid(),
-              key: it.key,
-              title: it.title
-            }));
-            if (filaAtual.length > 0) {
-              tocarMusicaDaFila(0, false);
-            } else {
-              tocarMusicaDaFila(-1, false);
-            }
-            renderBloco();
-            const linked = filaAtual.filter((it) => it.mp3Url || hasCifra(it)).length;
-            if (libraryList.length > 0) {
-              showToast(`Bloco "${bloco.name}" carregado (${linked}/${filaAtual.length} vinculadas)`);
-            } else {
-              showToast(`Bloco "${bloco.name}" carregado na fila — leia sua pasta para vincular`);
-            }
-          });
-
-          row.querySelector('.btn-del-saved').addEventListener('click', () => {
-            const current = getSavedBlocos();
-            delete current[bloco.name];
-            setSavedBlocos(current);
-            renderSavedBlocos();
-            showToast(`Bloco "${bloco.name}" excluído`);
-          });
-
-          savedBlocosListEl.appendChild(row);
-        });
-      }
-
-      // ==========================================================
-      // PALCO: VISUALIZADOR PDF HiDPI + ZOOM 5% + PLAYER NATIVO
-      // ==========================================================
-      function playFromMusicas(song) {
-        if (filaAtual.length === 0) {
-          isAutoLibraryQueue = true;
-          const sourceList = libraryList.length > 0 ? libraryList : [song];
-          filaAtual = sourceList.map((s) => buildPlayItemFromSong(s));
-          const startIdx = Math.max(0, filaAtual.findIndex((it) => it.key === song.key));
-          renderBloco();
-          setStageControlsCollapsed(true);
-          switchTab('palco', true);
-          tocarMusicaDaFila(startIdx, true);
-          return;
-        }
-
-        let targetIdx = filaAtual.findIndex(
-          (it) => it.key === song.key || normalizeForSearch(it.title) === normalizeForSearch(song.title)
-        );
-        if (targetIdx === -1) {
-          filaAtual.push(buildPlayItemFromSong(song));
-          targetIdx = filaAtual.length - 1;
-        }
-
-        renderBloco();
-        setStageControlsCollapsed(true);
-        switchTab('palco', true);
-        tocarMusicaDaFila(targetIdx, true);
       }
 
       function cancelCountdown() {
@@ -3229,19 +3669,15 @@
 
       function clearStageViewers() {
         if (currentPdfRenderTask) {
-          try {
-            currentPdfRenderTask.cancel();
-          } catch (e) {}
+          try { currentPdfRenderTask.cancel(); } catch (e) {}
           currentPdfRenderTask = null;
         }
         const ctx = pdfCanvas.getContext('2d');
-        if (ctx) {
-          ctx.clearRect(0, 0, pdfCanvas.width, pdfCanvas.height);
-        }
+        if (ctx) ctx.clearRect(0, 0, pdfCanvas.width, pdfCanvas.height);
         pdfCanvas.style.display = 'none';
       }
 
-      function showStageEmptyMessage(title, subtitle, showLibraryButton, detailHtml = '') {
+      function showStageEmptyMessage(title, subtitle, showBackButton, detailHtml = '') {
         currentStageMode = 'empty';
         clearStageViewers();
         stageEmpty.style.display = 'flex';
@@ -3254,7 +3690,7 @@
           stageEmptyDetail.innerHTML = '';
           stageEmptyDetail.style.display = 'none';
         }
-        btnGoToMusicas.style.display = showLibraryButton ? 'inline-flex' : 'none';
+        btnStageBackToMain.style.display = showBackButton ? 'inline-flex' : 'none';
       }
 
       async function drawPdfPageToCanvas(pdfDoc, token) {
@@ -3273,7 +3709,7 @@
           const containerHeight = window.innerHeight || pdfContainer.clientHeight;
           if (containerWidth <= 0 || containerHeight <= 0) return;
 
-          // Alta Definição: escala fixa 2.0 sem reduzir via style.width; encaixe via CSS transform
+          // Renderização vetorial nítida: scale 2.0 + intent: 'print' + transform: scale(...)
           const scale = 2.0;
           const viewport = page.getViewport({ scale });
 
@@ -3294,9 +3730,7 @@
           ctx.imageSmoothingQuality = 'high';
 
           if (currentPdfRenderTask) {
-            try {
-              currentPdfRenderTask.cancel();
-            } catch (e) {}
+            try { currentPdfRenderTask.cancel(); } catch (e) {}
           }
 
           currentPdfRenderTask = page.render({
@@ -3305,9 +3739,7 @@
             intent: 'print'
           });
           await currentPdfRenderTask.promise;
-          if (token === stageRenderToken) {
-            currentPdfRenderTask = null;
-          }
+          if (token === stageRenderToken) currentPdfRenderTask = null;
         } catch (err) {
           if (err && err.name === 'RenderingCancelledException') return;
           if (token === stageRenderToken) {
@@ -3331,9 +3763,7 @@
         pdfContainer.scrollLeft = 0;
 
         if (currentPdfDoc) {
-          try {
-            currentPdfDoc.destroy();
-          } catch (e) {}
+          try { currentPdfDoc.destroy(); } catch (e) {}
           currentPdfDoc = null;
         }
 
@@ -3370,9 +3800,7 @@
             const readRes = await readCapacitorPdfGuaranteed(pdfRelPath, pdfUri, pdfCapacitorDir);
             uint8Array = readRes.bytes;
             currentTriedPath = readRes.resolvedPath;
-            if (track) {
-              track.pdfProbeFailed = false;
-            }
+            if (track) track.pdfProbeFailed = false;
             if (lib) {
               lib.pdfProbeFailed = false;
               if (!lib.pdfRelPath && readRes.resolvedPath) {
@@ -3399,8 +3827,7 @@
           if (token === stageRenderToken) {
             if (track) track.pdfProbeFailed = true;
             if (lib) lib.pdfProbeFailed = true;
-            renderLibrary();
-            renderBloco();
+            renderMainScreen();
 
             const errMsg = (err && err.message) ? err.message : String(err || 'Erro desconhecido');
             let detailHtml = '';
@@ -3439,9 +3866,7 @@
           await audio.play();
         } catch (err) {
           const retryOnCanPlay = () => {
-            audio.play().catch(() => {
-              updatePlayPauseUI(false);
-            });
+            audio.play().catch(() => updatePlayPauseUI(false));
           };
           audio.addEventListener('canplay', retryOnCanPlay, { once: true });
         }
@@ -3449,7 +3874,6 @@
 
       function iniciarAudioComOuSemContagem(songTitle) {
         cancelCountdown();
-
         if (!audio.src) {
           updatePlayPauseUI(false);
           return;
@@ -3466,13 +3890,9 @@
                   audio.currentTime = 0;
                   audio.muted = false;
                 }
-              }).catch(() => {
-                audio.muted = false;
-              });
+              }).catch(() => { audio.muted = false; });
             }
-          } catch (e) {
-            audio.muted = false;
-          }
+          } catch (e) { audio.muted = false; }
 
           let remaining = 3;
           countdownSongTitle.textContent = songTitle;
@@ -3493,20 +3913,21 @@
         }
       }
 
-      // ==========================================================
-      // FUNÇÃO CENTRAL ÚNICA DE REPRODUÇÃO E TRANSIÇÃO DE FILA
-      // ==========================================================
       function tocarMusicaDaFila(index, autoPlay = true) {
+        clearInterTrackTimer();
         cancelCountdown();
+        nextUpBanner.classList.remove('visible');
 
         if (index < 0 || index >= filaAtual.length) {
           currentIndex = -1;
-          stageTrackLabel.textContent = 'Nenhuma música na fila';
+          stageTrackName.textContent = 'Nenhuma música na fila';
           audio.pause();
           audio.removeAttribute('src');
           audio.load();
-          updateTransportButtons();
+          updateStageControlsState();
           updateProgressUI();
+          updateNowPlayingBanner();
+          renderStageQueueDrawer();
           return;
         }
 
@@ -3526,19 +3947,19 @@
         }
 
         const nome = item.title;
-        stageTrackLabel.textContent = `Música ${currentIndex + 1} de ${filaAtual.length} - ${nome}`;
+        stageTrackName.textContent = `Música ${currentIndex + 1} de ${filaAtual.length} · ${nome}`;
 
-        // Prioridade total: carrega e toca o <audio> nativo imediatamente no primeiro toque
+        // Autoplay imediato com <audio> nativo sem compressor
         audio.pause();
         if (item.mp3Url) {
-          noAudioNote.classList.remove('visible');
+          noAudioBadge.style.display = 'none';
           audio.src = item.mp3Url;
           audio.load();
           if (autoPlay) {
             iniciarAudioComOuSemContagem(nome);
           }
         } else {
-          noAudioNote.classList.add('visible');
+          noAudioBadge.style.display = 'inline';
           audio.removeAttribute('src');
           audio.load();
         }
@@ -3548,34 +3969,43 @@
         timeTotal.textContent = '00:00';
         bottomProgressFill.style.width = '0%';
         updatePlayPauseUI(Boolean(autoPlay && item.mp3Url && !isCountdownEnabled));
-        updateTransportButtons();
-        renderBloco();
+        updateStageControlsState();
+        updateNowPlayingBanner();
+        renderStageQueueDrawer();
 
-        // Renderiza o PDF em paralelo sem atrasar o início do playback
+        // Renderiza o PDF em paralelo
         limparERenderizarCifra(item);
       }
 
-      function updateTransportButtons() {
+      function updateStageControlsState() {
         const hasQueue = filaAtual.length > 0 && currentIndex >= 0;
         const item = hasQueue ? filaAtual[currentIndex] : null;
         const hasAudio = Boolean(item && item.mp3Url);
 
-        btnPrev.disabled = !hasQueue || currentIndex <= 0;
-        btnNext.disabled = !hasQueue || currentIndex >= filaAtual.length - 1;
-        btnPlayPause.disabled = !hasAudio;
-        btnStop.disabled = !hasAudio;
-        btnMinus5s.disabled = !hasAudio;
+        btnStageNext.disabled = !hasQueue || currentIndex >= filaAtual.length - 1;
+        btnStageRestart.disabled = !hasAudio;
+        btnStagePlayPause.disabled = !hasAudio;
         seekBar.disabled = !hasAudio;
       }
 
       function updatePlayPauseUI(isPlaying) {
-        btnPlayPause.classList.toggle('playing', isPlaying);
-        if (isPlaying) {
-          labelPlayPause.textContent = 'PAUSE';
-          iconPlayPause.innerHTML = '<rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect>';
+        btnStagePlayPause.classList.toggle('playing', isPlaying);
+        btnStagePlayPause.textContent = isPlaying ? '⏸ Pause' : '▶ Play';
+      }
+
+      function updateNextUpBanner(duration, current) {
+        const hasNext = currentIndex >= 0 && currentIndex + 1 < filaAtual.length;
+        if (!hasNext || !isFinite(duration) || duration <= 0) {
+          nextUpBanner.classList.remove('visible');
+          return;
+        }
+        const remaining = duration - current;
+        if (remaining <= 10 && remaining > 0) {
+          const nextTitle = filaAtual[currentIndex + 1].title;
+          nextUpBanner.textContent = `⏭ A seguir: ${nextTitle}`;
+          nextUpBanner.classList.add('visible');
         } else {
-          labelPlayPause.textContent = 'PLAY';
-          iconPlayPause.innerHTML = '<polygon points="5 3 19 12 5 21 5 3"></polygon>';
+          nextUpBanner.classList.remove('visible');
         }
       }
 
@@ -3591,16 +4021,19 @@
           timeCurrent.textContent = formatTime(current);
           timeTotal.textContent = formatTime(duration);
           bottomProgressFill.style.width = pct.toFixed(2) + '%';
+          updateNextUpBanner(duration, current);
         } else {
           seekBar.max = '100';
           seekBar.value = '0';
           timeCurrent.textContent = '00:00';
           timeTotal.textContent = '00:00';
           bottomProgressFill.style.width = '0%';
+          nextUpBanner.classList.remove('visible');
         }
       }
 
       function togglePlayPause() {
+        clearInterTrackTimer();
         if (countdownTimer) {
           cancelCountdown();
           return;
@@ -3622,23 +4055,18 @@
 
       function goToPrevTrack() {
         if (currentIndex - 1 >= 0) {
-          tocarMusicaDaFila(currentIndex - 1);
+          tocarMusicaDaFila(currentIndex - 1, true);
         }
       }
 
       function goToNextTrack() {
         if (currentIndex + 1 < filaAtual.length) {
-          tocarMusicaDaFila(currentIndex + 1);
+          tocarMusicaDaFila(currentIndex + 1, true);
         }
       }
 
-      audio.addEventListener('play', () => {
-        updatePlayPauseUI(true);
-      });
-
-      audio.addEventListener('pause', () => {
-        updatePlayPauseUI(false);
-      });
+      audio.addEventListener('play', () => updatePlayPauseUI(true));
+      audio.addEventListener('pause', () => updatePlayPauseUI(false));
 
       audio.addEventListener('loadedmetadata', () => {
         updateProgressUI();
@@ -3646,61 +4074,142 @@
           const entry = libraryMap.get(filaAtual[currentIndex].key);
           if (entry && !entry.duration) {
             entry.duration = audio.duration;
-            renderLibrary();
-            renderBloco();
+            if (activeScreen === 'main') renderMainScreen();
           }
         }
       });
 
-      audio.addEventListener('timeupdate', () => {
-        updateProgressUI();
-      });
+      audio.addEventListener('timeupdate', () => updateProgressUI());
 
-      // TRANSIÇÃO AUTOMÁTICA DIRETA NO FIM DO ÁUDIO (onended)
+      // TRANSIÇÃO AUTOMÁTICA COM INTERVALO CONFIGURADO NOS AJUSTES (1s | 2s | 3s)
       audio.onended = function () {
         updatePlayPauseUI(false);
-        if (autoAdvance && currentIndex + 1 < filaAtual.length) {
-          tocarMusicaDaFila(currentIndex + 1);
-        } else if (currentIndex >= filaAtual.length - 1) {
+        nextUpBanner.classList.remove('visible');
+
+        if (currentIndex + 1 < filaAtual.length) {
+          const nextIdx = currentIndex + 1;
+          // Carrega visualmente a cifra da próxima música já no respiro e inicia áudio após o intervalo
+          tocarMusicaDaFila(nextIdx, false);
+          clearInterTrackTimer();
+          const delayMs = interTrackDelaySec * 1000;
+          interTrackTimer = setTimeout(() => {
+            interTrackTimer = null;
+            if (currentIndex === nextIdx && filaAtual[nextIdx]) {
+              if (filaAtual[nextIdx].mp3Url) {
+                iniciarAudioComOuSemContagem(filaAtual[nextIdx].title);
+              }
+            }
+          }, delayMs);
+        } else {
           exitFullscreenSafe();
           releaseWakeLock();
         }
       };
 
-      btnPlayPause.addEventListener('click', () => {
-        togglePlayPause();
-        btnPlayPause.blur();
+      // ==========================================================
+      // CONTROLES DO PALCO (RECOLHE APÓS 2,5s DE INATIVIDADE)
+      // ==========================================================
+      function clearControlsHideTimer() {
+        if (controlsHideTimer) {
+          clearTimeout(controlsHideTimer);
+          controlsHideTimer = null;
+        }
+      }
+
+      function scheduleControlsHide(delayMs = 2500) {
+        clearControlsHideTimer();
+        controlsHideTimer = setTimeout(() => {
+          if (isSeeking) {
+            scheduleControlsHide(delayMs);
+            return;
+          }
+          setStageControlsCollapsed(true);
+        }, delayMs);
+      }
+
+      function setStageControlsCollapsed(collapsed) {
+        controlsCollapsed = collapsed;
+        if (collapsed) clearControlsHideTimer();
+        floatingControls.classList.toggle('collapsed', collapsed);
+        bottomProgressBar.classList.toggle('hidden', !collapsed);
+        bottomHotzone.classList.toggle('inactive', !collapsed);
+      }
+
+      function showStageControls(mode) {
+        lastControlsTriggerMode = mode;
+        setStageControlsCollapsed(false);
+        clearControlsHideTimer();
+        if (mode === 'touch') {
+          scheduleControlsHide(2500);
+        }
+      }
+
+      function touchControlsInactivityReset() {
+        if (!controlsCollapsed) {
+          scheduleControlsHide(2500);
+        }
+      }
+
+      bottomHotzone.addEventListener('touchstart', (e) => {
+        lastTouchTimestamp = Date.now();
+        e.preventDefault();
+        showStageControls('touch');
+      }, { passive: false });
+
+      bottomHotzone.addEventListener('click', () => {
+        if (Date.now() - lastTouchTimestamp < 600) return;
+        showStageControls('touch');
       });
 
-      btnStop.addEventListener('click', () => {
+      bottomHotzone.addEventListener('mouseenter', () => {
+        if (Date.now() - lastTouchTimestamp < 600) return;
+        showStageControls('mouse');
+      });
+
+      floatingControls.addEventListener('mouseenter', () => {
+        if (Date.now() - lastTouchTimestamp < 600) return;
+        lastControlsTriggerMode = 'mouse';
+        clearControlsHideTimer();
+      });
+
+      floatingControls.addEventListener('mouseleave', () => {
+        if (Date.now() - lastTouchTimestamp < 600) return;
+        if (!controlsCollapsed) scheduleControlsHide(2500);
+      });
+
+      floatingControls.addEventListener('touchstart', () => {
+        lastTouchTimestamp = Date.now();
+        lastControlsTriggerMode = 'touch';
+        touchControlsInactivityReset();
+      }, { passive: true });
+
+      floatingControls.addEventListener('click', () => {
+        touchControlsInactivityReset();
+      });
+
+      btnStageRestart.addEventListener('click', () => {
+        if (!audio.src) return;
+        clearInterTrackTimer();
         cancelCountdown();
-        audio.pause();
         audio.currentTime = 0;
-        updateProgressUI();
-        updatePlayPauseUI(false);
-        btnStop.blur();
-      });
-
-      btnPrev.addEventListener('click', () => {
-        goToPrevTrack();
-        btnPrev.blur();
-      });
-
-      btnNext.addEventListener('click', () => {
-        goToNextTrack();
-        btnNext.blur();
-      });
-
-      btnMinus5s.addEventListener('click', () => {
-        if (!audio.src || !isFinite(audio.duration) || audio.duration <= 0) return;
-        const target = Math.max(0, audio.duration - 5);
-        audio.currentTime = target;
         updateProgressUI();
         if (audio.paused) {
           executeSafeAudioPlay();
         }
-        showToast('Saltou para 5s antes do fim');
-        btnMinus5s.blur();
+        touchControlsInactivityReset();
+        btnStageRestart.blur();
+      });
+
+      btnStagePlayPause.addEventListener('click', () => {
+        togglePlayPause();
+        touchControlsInactivityReset();
+        btnStagePlayPause.blur();
+      });
+
+      btnStageNext.addEventListener('click', () => {
+        goToNextTrack();
+        touchControlsInactivityReset();
+        btnStageNext.blur();
       });
 
       btnCancelCountdown.addEventListener('click', () => {
@@ -3722,35 +4231,7 @@
         }
         isSeeking = false;
         seekBar.blur();
-        if (lastControlsTriggerMode === 'touch') {
-          scheduleControlsHide(4000);
-        }
-      });
-
-      btnInvertPdf.addEventListener('click', () => {
-        isPdfInverted = !isPdfInverted;
-        savePrefs();
-        syncStageTogglesUI();
-        btnInvertPdf.blur();
-      });
-
-      btnCountdownToggle.addEventListener('click', () => {
-        isCountdownEnabled = !isCountdownEnabled;
-        savePrefs();
-        syncStageTogglesUI();
-        btnCountdownToggle.blur();
-      });
-
-      btnAutoAdvance.addEventListener('click', () => {
-        autoAdvance = !autoAdvance;
-        savePrefs();
-        syncStageTogglesUI();
-        btnAutoAdvance.blur();
-      });
-
-      btnFullscreen.addEventListener('click', () => {
-        toggleFullscreenSafe();
-        btnFullscreen.blur();
+        touchControlsInactivityReset();
       });
 
       function updateZoom(delta) {
@@ -3763,129 +4244,275 @@
 
       btnZoomOut.addEventListener('click', () => {
         updateZoom(-0.05);
+        touchControlsInactivityReset();
         btnZoomOut.blur();
       });
 
       btnZoomIn.addEventListener('click', () => {
         updateZoom(0.05);
+        touchControlsInactivityReset();
         btnZoomIn.blur();
       });
 
-      // ==========================================================
-      // CONTROLE DE EXIBIÇÃO DA BARRA INFERIOR INVISÍVEL
-      // ==========================================================
-      function clearControlsHideTimer() {
-        if (controlsHideTimer) {
-          clearTimeout(controlsHideTimer);
-          controlsHideTimer = null;
-        }
-      }
+      btnInvertPdf.addEventListener('click', () => {
+        isPdfInverted = !isPdfInverted;
+        savePrefs();
+        syncStageTogglesUI();
+        touchControlsInactivityReset();
+        btnInvertPdf.blur();
+      });
 
-      function scheduleControlsHide(delayMs) {
-        clearControlsHideTimer();
-        controlsHideTimer = setTimeout(() => {
-          if (isSeeking) {
-            scheduleControlsHide(delayMs);
-            return;
+      btnCountdownToggle.addEventListener('click', () => {
+        isCountdownEnabled = !isCountdownEnabled;
+        savePrefs();
+        syncStageTogglesUI();
+        touchControlsInactivityReset();
+        btnCountdownToggle.blur();
+      });
+
+      // ==========================================================
+      // GESTOS DE DESLIZAR NA FOLHA DO PALCO (ESQUERDA / DIREITA)
+      // ==========================================================
+      let sheetSwipeStartX = 0;
+      let sheetSwipeStartY = 0;
+      let sheetSwipeActive = false;
+
+      pdfContainer.addEventListener('touchstart', (e) => {
+        if (!swipeGesturesEnabled || activeScreen !== 'palco' || !e.touches || e.touches.length !== 1) {
+          sheetSwipeActive = false;
+          return;
+        }
+        const t = e.touches[0];
+        if (t.clientX <= 46 && t.clientY <= 72) {
+          sheetSwipeActive = false;
+          return;
+        }
+        if (t.clientY >= window.innerHeight - 66) {
+          sheetSwipeActive = false;
+          return;
+        }
+        sheetSwipeActive = true;
+        sheetSwipeStartX = t.clientX;
+        sheetSwipeStartY = t.clientY;
+      }, { passive: true });
+
+      pdfContainer.addEventListener('touchend', (e) => {
+        if (!sheetSwipeActive || !swipeGesturesEnabled || !e.changedTouches || e.changedTouches.length !== 1) return;
+        sheetSwipeActive = false;
+        const t = e.changedTouches[0];
+        const dx = t.clientX - sheetSwipeStartX;
+        const dy = t.clientY - sheetSwipeStartY;
+
+        if (Math.abs(dx) < 62 || Math.abs(dx) < Math.abs(dy) * 1.35) return;
+
+        const maxScrollLeft = Math.max(0, pdfContainer.scrollWidth - pdfContainer.clientWidth);
+        if (dx < 0) {
+          // Deslizar para esquerda -> próxima (se não houver mais rolagem para a direita)
+          if (pdfContainer.scrollLeft >= maxScrollLeft - 4) {
+            goToNextTrack();
           }
-          setStageControlsCollapsed(true);
-        }, delayMs);
-      }
-
-      function setStageControlsCollapsed(collapsed) {
-        controlsCollapsed = collapsed;
-        if (collapsed) {
-          clearControlsHideTimer();
-        }
-        floatingControls.classList.toggle('collapsed', collapsed);
-        stageTrackLabel.classList.toggle('hidden', collapsed);
-        bottomProgressBar.classList.toggle('hidden', !collapsed);
-        bottomHotzone.classList.toggle('inactive', !collapsed);
-      }
-
-      function showStageControls(mode) {
-        lastControlsTriggerMode = mode;
-        setStageControlsCollapsed(false);
-        clearControlsHideTimer();
-        if (mode === 'touch') {
-          scheduleControlsHide(4000);
-        }
-      }
-
-      bottomHotzone.addEventListener('touchstart', (e) => {
-        lastTouchTimestamp = Date.now();
-        e.preventDefault();
-        showStageControls('touch');
-      }, { passive: false });
-
-      bottomHotzone.addEventListener('click', () => {
-        if (Date.now() - lastTouchTimestamp < 600) return;
-        showStageControls('touch');
-      });
-
-      bottomHotzone.addEventListener('mouseenter', () => {
-        if (Date.now() - lastTouchTimestamp < 600) return;
-        showStageControls('mouse');
-      });
-
-      bottomHotzone.addEventListener('mousemove', () => {
-        if (Date.now() - lastTouchTimestamp < 600) return;
-        if (controlsCollapsed) {
-          showStageControls('mouse');
-        } else if (lastControlsTriggerMode === 'mouse') {
-          clearControlsHideTimer();
-        }
-      });
-
-      floatingControls.addEventListener('mouseenter', () => {
-        if (Date.now() - lastTouchTimestamp < 600) return;
-        lastControlsTriggerMode = 'mouse';
-        clearControlsHideTimer();
-      });
-
-      floatingControls.addEventListener('mousemove', () => {
-        if (Date.now() - lastTouchTimestamp < 600) return;
-        if (lastControlsTriggerMode === 'mouse') {
-          clearControlsHideTimer();
-        }
-      });
-
-      floatingControls.addEventListener('mouseleave', () => {
-        if (Date.now() - lastTouchTimestamp < 600) return;
-        if (!controlsCollapsed) {
-          scheduleControlsHide(2000);
-        }
-      });
-
-      floatingControls.addEventListener('touchstart', () => {
-        lastTouchTimestamp = Date.now();
-        lastControlsTriggerMode = 'touch';
-        if (!controlsCollapsed) {
-          scheduleControlsHide(4000);
+        } else {
+          // Deslizar para direita -> anterior (se encostado na borda esquerda)
+          if (pdfContainer.scrollLeft <= 4) {
+            goToPrevTrack();
+          }
         }
       }, { passive: true });
 
-      floatingControls.addEventListener('click', (e) => {
-        if (e.target && e.target.closest('#btnCollapseControls')) return;
-        if (lastControlsTriggerMode === 'touch' && !controlsCollapsed) {
-          scheduleControlsHide(4000);
+      // ==========================================================
+      // MENU OCULTO (CANTO SUPERIOR ESQUERDO) & GAVETA + AJUSTES
+      // ==========================================================
+      function setDrawerTab(tab) {
+        const isQueue = tab === 'queue';
+        drawerBtnQueue.classList.toggle('active', isQueue);
+        drawerBtnSettings.classList.toggle('active', !isQueue);
+        drawerSecQueue.classList.toggle('active', isQueue);
+        drawerSecSettings.classList.toggle('active', !isQueue);
+        if (isQueue) renderStageQueueDrawer();
+      }
+
+      function openStageDrawer(tab = 'queue') {
+        setDrawerTab(tab);
+        stageDrawerBackdrop.classList.add('open');
+        stageDrawer.classList.add('open');
+      }
+
+      function closeStageDrawer() {
+        stageDrawerBackdrop.classList.remove('open');
+        stageDrawer.classList.remove('open');
+      }
+
+      function renderStageQueueDrawer() {
+        drawerQueueCount.textContent = `(${filaAtual.length})`;
+        if (filaAtual.length === 0) {
+          drawerQueueList.innerHTML = '<div class="meta-line">Nenhuma música na fila atual.</div>';
+          return;
+        }
+        drawerQueueList.innerHTML = '';
+        filaAtual.forEach((item, idx) => {
+          const isCurr = idx === currentIndex;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'queue-jump-item' + (isCurr ? ' current' : '');
+          btn.innerHTML = `
+            <span class="tabular" style="font-weight:800; min-width:24px; color:var(--accent);">${idx + 1}</span>
+            <span class="queue-jump-title">${escapeHtml(item.title)}</span>
+            <span style="font-size:12px; color:var(--text-secondary);">${isCurr ? 'Tocando' : 'Ir ▶'}</span>
+          `;
+          btn.addEventListener('click', () => {
+            closeStageDrawer();
+            tocarMusicaDaFila(idx, true);
+          });
+          drawerQueueList.appendChild(btn);
+        });
+      }
+
+      stageHiddenMenuTrigger.addEventListener('click', () => {
+        openStageDrawer('queue');
+      });
+
+      btnCloseDrawer.addEventListener('click', closeStageDrawer);
+      stageDrawerBackdrop.addEventListener('click', closeStageDrawer);
+
+      drawerBtnBackMain.addEventListener('click', () => {
+        switchToScreen('main');
+      });
+
+      drawerBtnQueue.addEventListener('click', () => setDrawerTab('queue'));
+      drawerBtnSettings.addEventListener('click', () => setDrawerTab('settings'));
+
+      // Eventos de ⚙️ Ajustes
+      delayBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          interTrackDelaySec = Number(btn.dataset.delay);
+          savePrefs();
+          syncThemeAndSettingsUI();
+          showToast(`Intervalo entre músicas: ${interTrackDelaySec}s`);
+        });
+      });
+
+      btnSettingZoomOut.addEventListener('click', () => {
+        const next = clampZoom(defaultZoomLevel - 0.05);
+        defaultZoomLevel = next;
+        zoomLevel = next;
+        savePrefs();
+        syncThemeAndSettingsUI();
+        applyZoomUI();
+      });
+
+      btnSettingZoomIn.addEventListener('click', () => {
+        const next = clampZoom(defaultZoomLevel + 0.05);
+        defaultZoomLevel = next;
+        zoomLevel = next;
+        savePrefs();
+        syncThemeAndSettingsUI();
+        applyZoomUI();
+      });
+
+      btnThemeDark.addEventListener('click', () => {
+        appTheme = 'dark';
+        savePrefs();
+        syncThemeAndSettingsUI();
+      });
+
+      btnThemeLight.addEventListener('click', () => {
+        appTheme = 'light';
+        savePrefs();
+        syncThemeAndSettingsUI();
+      });
+
+      btnSwipeOn.addEventListener('click', () => {
+        swipeGesturesEnabled = true;
+        savePrefs();
+        syncThemeAndSettingsUI();
+      });
+
+      btnSwipeOff.addEventListener('click', () => {
+        swipeGesturesEnabled = false;
+        savePrefs();
+        syncThemeAndSettingsUI();
+      });
+
+      // Exportar / Importar Blocos em JSON
+      btnExportBlocos.addEventListener('click', () => {
+        const saved = getSavedBlocos();
+        const count = Object.keys(saved).length;
+        if (count === 0) {
+          showToast('Não há blocos salvos para exportar');
+          return;
+        }
+        const jsonStr = JSON.stringify({ version: 2, exportedAt: new Date().toISOString(), blocos: saved }, null, 2);
+        const blob = new Blob([jsonStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'palco-blocos.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`${count} bloco(s) exportado(s) em JSON`);
+      });
+
+      btnImportBlocos.addEventListener('click', () => {
+        importBlocosInput.click();
+      });
+
+      importBlocosInput.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        importBlocosInput.value = '';
+        if (!file) return;
+
+        try {
+          const text = await file.text();
+          const parsed = JSON.parse(text);
+          const importedMap = (parsed && parsed.blocos && typeof parsed.blocos === 'object')
+            ? parsed.blocos
+            : parsed;
+
+          if (!importedMap || typeof importedMap !== 'object' || Array.isArray(importedMap)) {
+            throw new Error('Formato JSON inválido');
+          }
+
+          const current = getSavedBlocos();
+          let importedCount = 0;
+          Object.entries(importedMap).forEach(([key, val]) => {
+            if (val && Array.isArray(val.items)) {
+              const name = String(val.name || key).trim();
+              if (name) {
+                current[name] = {
+                  name,
+                  updatedAt: val.updatedAt || Date.now(),
+                  items: val.items.map((it) => ({
+                    key: String(it.key || ''),
+                    title: String(it.title || '')
+                  })).filter((it) => it.title || it.key)
+                };
+                importedCount++;
+              }
+            }
+          });
+
+          if (importedCount === 0) {
+            throw new Error('Nenhum bloco válido encontrado no arquivo');
+          }
+
+          setSavedBlocos(current);
+          rebuildWorkingBlocoItems();
+          renderMainScreen();
+          showToast(`${importedCount} bloco(s) importado(s) com sucesso`);
+        } catch (err) {
+          showToast('Erro ao importar JSON: arquivo inválido');
         }
       });
 
-      btnCollapseControls.addEventListener('click', () => {
-        setStageControlsCollapsed(true);
-        exitFullscreenSafe();
-        btnCollapseControls.blur();
-      });
-
+      // Teclado no PC
       document.addEventListener('keydown', (e) => {
-        if (activeTab !== 'palco') return;
-
+        if (activeScreen !== 'palco' || saveBlockModal.classList.contains('open')) return;
         const target = e.target;
         if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
           if (target.id !== 'seekBar') return;
         }
-
         if (e.code === 'Space' || e.key === ' ') {
           e.preventDefault();
           togglePlayPause();
@@ -3898,18 +4525,12 @@
         }
       });
 
-      pdfContainer.addEventListener('click', () => {
-        if (activeTab === 'palco' && !sidebarCollapsed) {
-          setSidebarCollapsed(true);
-        }
-      });
-
-      // Reajusta a escala do canvas automaticamente quando a janela redimensiona ou gira
+      // Reajusta escala do canvas ao girar ou redimensionar
       function schedulePdfRefit() {
-        if (activeTab !== 'palco' || currentStageMode !== 'pdf' || !currentPdfDoc) return;
+        if (activeScreen !== 'palco' || currentStageMode !== 'pdf' || !currentPdfDoc) return;
         if (resizeTimer) clearTimeout(resizeTimer);
         resizeTimer = setTimeout(() => {
-          if (activeTab === 'palco' && currentStageMode === 'pdf' && currentPdfDoc) {
+          if (activeScreen === 'palco' && currentStageMode === 'pdf' && currentPdfDoc) {
             drawPdfPageToCanvas(currentPdfDoc, stageRenderToken);
           }
         }, 90);
@@ -3927,14 +4548,10 @@
       // ==========================================================
       async function init() {
         loadPrefs();
+        syncThemeAndSettingsUI();
         syncStageTogglesUI();
-        updateFullscreenBtnUI();
         setStageControlsCollapsed(true);
-        renderCategoryFilters();
-        renderLibrary();
-        renderBloco();
-        renderSavedBlocos();
-        updateTransportButtons();
+        setMainMode('pasta');
         registerOfflineSupport();
 
         if (getCapacitorFilesystem()) {
