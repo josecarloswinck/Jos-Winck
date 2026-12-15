@@ -140,48 +140,6 @@
       display: flex;
     }
 
-    /* Barra discreta no topo da Seleção quando há música tocando em segundo plano */
-    .now-playing-banner {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 10px 16px;
-      background: var(--bg-elevated);
-      border-bottom: 1px solid var(--border-strong);
-      color: var(--text-primary);
-      flex-shrink: 0;
-      z-index: 20;
-    }
-
-    .now-playing-banner.visible {
-      display: flex;
-    }
-
-    .now-playing-info {
-      min-width: 0;
-      flex: 1;
-      font-size: 14px;
-      font-weight: 600;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .btn-return-stage {
-      min-height: 40px;
-      padding: 0 14px;
-      border-radius: var(--radius-sm);
-      background: var(--accent);
-      color: var(--accent-text);
-      font-size: 13px;
-      font-weight: 700;
-    }
-
-    .btn-return-stage:hover {
-      background: var(--accent-hover);
-    }
-
     /* Área de rolagem da Tela Principal */
     .main-scroll {
       flex: 1;
@@ -204,21 +162,21 @@
       gap: 14px;
     }
 
-    /* 3 Modos Principais no Topo */
+    /* Barra Superior Unificada com 4 Botões Simétricos */
     .mode-grid {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 10px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
     }
 
     .mode-btn {
       min-height: 58px;
-      padding: 10px 14px;
+      padding: 10px 10px;
       border-radius: var(--radius-md);
       background: var(--bg-surface);
       border: 1px solid var(--border-strong);
       color: var(--text-secondary);
-      font-size: 15px;
+      font-size: clamp(13px, 2vw, 15px);
       font-weight: 700;
       flex-direction: row;
       justify-content: center;
@@ -235,6 +193,17 @@
       background: var(--accent);
       border-color: var(--accent);
       color: var(--accent-text);
+    }
+
+    .mode-btn.player-btn {
+      background: var(--success-soft);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: var(--success);
+    }
+
+    .mode-btn.player-btn:hover {
+      background: rgba(16, 185, 129, 0.24);
+      color: var(--text-primary);
     }
 
     /* Bloco de Filtros e Busca */
@@ -340,6 +309,13 @@
       background: var(--bg-hover);
     }
 
+    .btn-secondary.unlocked-active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
     .btn-success {
       min-height: 44px;
       padding: 0 16px;
@@ -421,7 +397,7 @@
       display: inline-flex;
     }
 
-    /* Cabeçalho da Lista Visível (com ▶ Tocar Pasta/Bloco e 🔀 Embaralhar) */
+    /* Cabeçalho da Lista Visível */
     .list-header-bar {
       display: flex;
       align-items: center;
@@ -539,6 +515,7 @@
       background: var(--bg-surface);
       border: 1px solid var(--border-hairline);
       border-radius: var(--radius-md);
+      transition: background-color 120ms ease, border-color 120ms ease, transform 100ms ease;
     }
 
     .song-row:hover {
@@ -554,8 +531,13 @@
       border-color: var(--accent);
     }
 
-    .song-row.excluded-row {
-      opacity: 0.52;
+    .song-row.dragging-row {
+      border-color: var(--accent);
+      background: var(--bg-hover);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+      transform: scale(1.01);
+      position: relative;
+      z-index: 5;
     }
 
     .btn-row-play {
@@ -645,26 +627,27 @@
       color: var(--accent-text);
     }
 
-    .reorder-group {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-
-    .btn-order {
-      min-width: 44px;
-      min-height: 44px;
+    /* Puxador Tátil (⋮⋮) de Arrastamento */
+    .drag-handle {
+      min-width: 48px;
+      min-height: 48px;
       border-radius: var(--radius-sm);
       background: var(--bg-elevated);
       border: 1px solid var(--border-strong);
-      color: var(--text-primary);
-      font-size: 15px;
-      font-weight: 700;
+      color: var(--text-secondary);
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -2px;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
     }
 
-    .btn-order:hover:not(:disabled) {
-      background: var(--bg-hover);
+    .drag-handle:active {
+      cursor: grabbing;
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
     }
 
     .empty-state {
@@ -811,17 +794,37 @@
       color: #f4f5f7;
     }
 
-    /* Menu Oculto no Canto Superior Esquerdo (100% invisível até ser tocado) */
+    /* Menu Oculto no Canto Superior Esquerdo (120x120 com aba discreta 0.25) */
     .stage-hidden-menu-trigger {
       position: fixed;
       top: 0;
       left: 0;
-      width: 72px;
-      height: 72px;
-      z-index: 46;
+      width: 120px;
+      height: 120px;
+      z-index: 9999;
       background: transparent;
       border: none;
-      opacity: 0;
+      display: flex;
+      align-items: flex-start;
+      justify-content: flex-start;
+      padding: 8px;
+      touch-action: manipulation;
+    }
+
+    .stage-hidden-menu-tab {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: rgba(17, 19, 27, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      color: #f4f5f7;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 700;
+      opacity: 0.25;
+      pointer-events: none;
     }
 
     /* Faixa discreta nos últimos 10 segundos */
@@ -898,7 +901,7 @@
       pointer-events: none;
     }
 
-    /* Barra Inferior do Palco */
+    /* Barra Inferior Ultra Limpa (4 Botões) */
     .floating-controls {
       z-index: 40;
       background: rgba(17, 19, 27, 0.94);
@@ -985,23 +988,23 @@
       cursor: pointer;
     }
 
-    .stage-controls-row {
-      display: flex;
-      align-items: center;
+    .stage-controls-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 8px;
-      flex-wrap: wrap;
     }
 
     .btn-stage {
-      min-height: 46px;
-      padding: 0 14px;
+      min-height: 50px;
+      padding: 0 10px;
       border-radius: var(--radius-md);
       background: #181b26;
       border: 1px solid #353c50;
       color: #f4f5f7;
-      font-size: 13px;
+      font-size: clamp(12px, 1.9vw, 14px);
       font-weight: 700;
-      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .btn-stage:hover:not(:disabled) {
@@ -1013,7 +1016,6 @@
       border-color: #f59e0b;
       color: #090a0f;
       font-weight: 800;
-      flex: 1.3;
     }
 
     .btn-stage.play-main.playing {
@@ -1022,50 +1024,11 @@
       color: #042219;
     }
 
-    .btn-stage.active-toggle {
-      background: rgba(245, 158, 11, 0.16);
-      border-color: #f59e0b;
-      color: #fbbf24;
-    }
-
-    .zoom-group {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      background: #0b0c10;
-      border: 1px solid #353c50;
-      border-radius: var(--radius-md);
-      padding: 3px;
-      flex-shrink: 0;
-    }
-
-    .btn-zoom {
-      min-height: 40px;
-      padding: 0 10px;
-      border-radius: var(--radius-sm);
-      background: #181b26;
-      color: #f4f5f7;
-      font-size: 13px;
-      font-weight: 700;
-    }
-
-    .btn-zoom:hover:not(:disabled) {
-      background: #252a38;
-    }
-
-    .zoom-value {
-      min-width: 46px;
-      text-align: center;
-      font-size: 13px;
-      font-weight: 700;
-      color: #fbbf24;
-    }
-
-    /* Sobreposição Contagem 3, 2, 1 */
+    /* Sobreposição Transição / Contagem */
     .countdown-overlay {
       position: fixed;
       inset: 0;
-      z-index: 60;
+      z-index: 10010;
       background: rgba(6, 7, 11, 0.88);
       backdrop-filter: blur(8px);
       display: none;
@@ -1100,7 +1063,7 @@
     .drawer-backdrop {
       position: fixed;
       inset: 0;
-      z-index: 54;
+      z-index: 10000;
       background: rgba(0, 0, 0, 0.62);
       backdrop-filter: blur(4px);
       opacity: 0;
@@ -1119,7 +1082,7 @@
       bottom: 0;
       left: 0;
       width: min(360px, 88vw);
-      z-index: 55;
+      z-index: 10001;
       background: var(--drawer-bg);
       border-right: 1px solid var(--border-strong);
       box-shadow: 12px 0 40px rgba(0, 0, 0, 0.65);
@@ -1235,17 +1198,18 @@
       display: flex;
       align-items: center;
       gap: 6px;
+      flex-wrap: wrap;
     }
 
     .seg-btn {
       flex: 1;
       min-height: 40px;
-      padding: 0 10px;
+      padding: 0 8px;
       border-radius: var(--radius-sm);
       background: var(--bg-elevated);
       border: 1px solid var(--border-strong);
       color: var(--text-secondary);
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
     }
 
@@ -1255,11 +1219,11 @@
       color: var(--accent-text);
     }
 
-    /* Modal Customizado (Salvar Bloco / Confirmar) */
+    /* Modal Customizado (Salvar Bloco) */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      z-index: 70;
+      z-index: 10020;
       background: rgba(0, 0, 0, 0.72);
       backdrop-filter: blur(4px);
       display: none;
@@ -1303,7 +1267,7 @@
       top: 16px;
       left: 50%;
       transform: translateX(-50%) translateY(-10px);
-      z-index: 90;
+      z-index: 10030;
       background: var(--bg-elevated);
       border: 1px solid var(--border-strong);
       color: var(--text-primary);
@@ -1324,10 +1288,16 @@
 
     @media (max-width: 640px) {
       .mode-grid {
-        grid-template-columns: 1fr;
+        gap: 6px;
       }
       .mode-btn {
         min-height: 50px;
+        padding: 8px 6px;
+        font-size: 12px;
+        gap: 4px;
+      }
+      .stage-controls-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
       .selection-floating-bar {
         left: 8px;
@@ -1342,47 +1312,39 @@
 <body>
   <div class="app-shell">
     <!-- =====================================================
-         TELA PRINCIPAL UNIFICADA (3 MODOS NO TOPO)
+         TELA PRINCIPAL UNIFICADA (4 BOTÕES NO TOPO)
          ===================================================== -->
     <section id="screenMain" class="screen active" aria-label="Tela Principal">
-      <!-- Faixa discreta no topo quando voltou do Palco com música tocando -->
-      <div id="nowPlayingBanner" class="now-playing-banner">
-        <div id="nowPlayingText" class="now-playing-info">🎵 Tocando agora: —</div>
-        <button id="btnReturnToStage" class="btn-return-stage" type="button">
-          Voltar para Cifra
-        </button>
-      </div>
-
       <div id="mainScrollArea" class="main-scroll">
         <div class="main-container">
-          <!-- 3 Botões Principais no Topo -->
-          <div class="mode-grid" role="tablist" aria-label="Modos de repertório">
+          <!-- 4 Botões Principais Lado a Lado -->
+          <div class="mode-grid" role="tablist" aria-label="Navegação principal">
             <button id="modeBtnPasta" class="mode-btn active" role="tab" aria-selected="true" type="button">
-              📂 Pasta Repertório
+              📂 Repertório
             </button>
             <button id="modeBtnBlocos" class="mode-btn" role="tab" aria-selected="false" type="button">
               📋 Blocos <span id="blocosCountLabel" class="tabular">(0)</span>
             </button>
             <button id="modeBtnAvulsos" class="mode-btn" role="tab" aria-selected="false" type="button">
-              📄 Arquivos Avulsos <span id="avulsosCountLabel" class="tabular">(0)</span>
+              📄 Avulsos <span id="avulsosCountLabel" class="tabular">(0)</span>
+            </button>
+            <button id="modeBtnPlayer" class="mode-btn player-btn" type="button">
+              🎵 Player
             </button>
           </div>
 
           <!-- Painel Contextual de Filtros + Busca Instantânea -->
           <div class="context-panel">
-            <!-- Subpainel Modo 1: Pasta Repertório -->
+            <!-- Subpainel Modo 1: Repertório -->
             <div id="ctxPasta">
               <div class="toolbar-row" style="margin-bottom: 10px;">
                 <div>
-                  <h1 class="section-title">Pasta Repertório</h1>
+                  <h1 class="section-title">Repertório</h1>
                   <div id="pastaSummary" class="meta-line tabular">Nenhuma música carregada</div>
                 </div>
                 <div class="toolbar-actions">
                   <button id="btnReconnectFolder" class="btn-success" type="button" style="display:none;">
                     🔄 Reconectar Pasta
-                  </button>
-                  <button id="btnReadPasta" class="btn-primary" type="button">
-                    📂 Ler / Atualizar Pasta
                   </button>
                 </div>
               </div>
@@ -1397,19 +1359,19 @@
                   <div id="blocosModeSummary" class="meta-line tabular">Marque 1 ou mais blocos para somar suas músicas na lista abaixo</div>
                 </div>
                 <div class="toolbar-actions">
-                  <button id="btnNewEmptyBloco" class="btn-secondary" type="button">
-                    + Criar Bloco da Fila Atual
+                  <button id="btnToggleBlocosLockTop" class="btn-secondary" type="button">
+                    🔒 Desbloquear para Editar
                   </button>
                 </div>
               </div>
               <div id="savedBlocosContainer" class="blocks-stack"></div>
             </div>
 
-            <!-- Subpainel Modo 3: Arquivos Avulsos -->
+            <!-- Subpainel Modo 3: Avulsos -->
             <div id="ctxAvulsos" style="display:none;">
               <div class="toolbar-row">
                 <div>
-                  <h1 class="section-title">Arquivos Avulsos</h1>
+                  <h1 class="section-title">Avulsos</h1>
                   <div id="avulsosSummary" class="meta-line tabular">Carregue pares de .mp3 e .pdf avulsos (somam à lista sem apagar anteriores)</div>
                 </div>
                 <div class="toolbar-actions">
@@ -1437,13 +1399,16 @@
             </div>
           </div>
 
-          <!-- Cabeçalho da Lista Visível com ▶ Tocar Pasta/Bloco e 🔀 Embaralhar -->
+          <!-- Cabeçalho da Lista Visível -->
           <div id="listHeaderBar" class="list-header-bar" style="display:none;">
             <div class="list-header-meta">
               <div id="listHeaderTitle" class="list-header-title">Todas as músicas</div>
               <div id="listHeaderSub" class="list-header-sub tabular">0 músicas</div>
             </div>
             <div class="list-header-actions">
+              <button id="btnUnlockBlocoEdit" class="btn-secondary" type="button" style="display:none;">
+                🔒 Desbloquear para Editar
+              </button>
               <button id="btnSaveBlocoChanges" class="btn-success" type="button" style="display:none;">
                 💾 Salvar Alterações
               </button>
@@ -1482,7 +1447,7 @@
     </section>
 
     <!-- =====================================================
-         TELA DE PALCO (100% LIMPA + MENU OCULTO + CONTROLES)
+         TELA DE PALCO (100% LIMPA + MENU OCULTO + 4 BOTÕES)
          ===================================================== -->
     <section id="screenPalco" class="screen stage-screen" aria-label="Tela de Palco">
       <div id="pdfContainer" class="pdf-stage-viewport">
@@ -1491,12 +1456,14 @@
           <h2>Palco pronto para tocar</h2>
           <p>Escolha uma música ou bloco na tela principal para iniciar.</p>
           <div id="stageEmptyDetail" style="display:none; width:100%; max-width:680px;"></div>
-          <button id="btnStageBackToMain" class="btn-primary" type="button">Voltar para Seleção</button>
+          <button id="btnStageBackToMain" class="btn-primary" type="button">☰ Voltar para Seleção</button>
         </div>
       </div>
 
-      <!-- Menu Oculto no Canto Superior Esquerdo (invisível até ser tocado) -->
-      <button id="stageHiddenMenuTrigger" class="stage-hidden-menu-trigger" type="button" aria-label="Abrir menu do palco"></button>
+      <!-- Menu Oculto no Canto Superior Esquerdo (120x120 com aba translúcida 0.25) -->
+      <button id="stageHiddenMenuTrigger" class="stage-hidden-menu-trigger" type="button" aria-label="Abrir menu do palco">
+        <span class="stage-hidden-menu-tab" aria-hidden="true">☰</span>
+      </button>
 
       <!-- Faixa discreta nos últimos 10 segundos -->
       <div id="nextUpBanner" class="next-up-banner" aria-live="polite"></div>
@@ -1509,7 +1476,7 @@
       <!-- Área sensível inferior para subir os controles -->
       <div id="bottomHotzone" class="stage-bottom-fixed bottom-hotzone" aria-label="Mostrar controles do palco"></div>
 
-      <!-- Barra Inferior do Palco (recolhida por padrão; some em 2,5s de inatividade) -->
+      <!-- Barra Inferior Ultra Limpa (Apenas 4 Botões; some em 2,5s sem toque) -->
       <div id="floatingControls" class="stage-bottom-fixed floating-controls collapsed">
         <div class="stage-track-line">
           <span id="stageTrackName" class="stage-track-name tabular">Nenhuma música na fila</span>
@@ -1522,7 +1489,7 @@
           <span id="timeTotal" class="time-label end tabular">00:00</span>
         </div>
 
-        <div class="stage-controls-row">
+        <div class="stage-controls-grid">
           <button id="btnStageRestart" class="btn-stage" type="button">
             ⏮ Reiniciar (0:00)
           </button>
@@ -1532,24 +1499,13 @@
           <button id="btnStageNext" class="btn-stage" type="button">
             ⏭ Próxima
           </button>
-        </div>
-
-        <div class="stage-controls-row">
-          <div class="zoom-group" role="group" aria-label="Zoom da cifra">
-            <button id="btnZoomOut" class="btn-zoom" type="button">Zoom -</button>
-            <span id="zoomPercentLabel" class="zoom-value tabular">115%</span>
-            <button id="btnZoomIn" class="btn-zoom" type="button">Zoom +</button>
-          </div>
-          <button id="btnInvertPdf" class="btn-stage" type="button" aria-pressed="false">
-            🌓 Inverter Cor
-          </button>
-          <button id="btnCountdownToggle" class="btn-stage" type="button" aria-pressed="false">
-            ⏱ Contagem: OFF
+          <button id="btnStageBackQuick" class="btn-stage" type="button">
+            ☰ Voltar para Seleção
           </button>
         </div>
       </div>
 
-      <!-- Sobreposição Contagem 3, 2, 1 -->
+      <!-- Sobreposição Contagem / Transição -->
       <div id="countdownOverlay" class="countdown-overlay" aria-live="assertive">
         <div id="countdownSongTitle" class="countdown-song">Preparando...</div>
         <div id="countdownNumber" class="countdown-number">3</div>
@@ -1584,11 +1540,42 @@
             <div id="drawerQueueList" class="song-stack"></div>
           </div>
 
-          <!-- Seção Ajustes -->
+          <!-- Seção Ajustes Centralizada -->
           <div id="drawerSecSettings" class="drawer-section">
             <div class="setting-card">
-              <div class="setting-label">Intervalo entre músicas</div>
-              <div class="segmented-row" role="group" aria-label="Intervalo entre músicas">
+              <div class="setting-label">Zoom da cifra (passo de 5% em 5% · padrão 115%)</div>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+                <button id="btnSettingZoomOut" class="btn-secondary" type="button" style="flex:1;">Zoom -</button>
+                <strong id="settingZoomLabel" class="tabular" style="min-width:56px; text-align:center;">115%</strong>
+                <button id="btnSettingZoomIn" class="btn-secondary" type="button" style="flex:1;">Zoom +</button>
+              </div>
+            </div>
+
+            <div class="setting-card">
+              <div class="setting-label">🌓 Tema Claro/Escuro (Inverter Cor da Cifra)</div>
+              <div class="segmented-row" role="group" aria-label="Inverter cor da cifra">
+                <button id="btnInvertOff" class="seg-btn" type="button">Claro (Original)</button>
+                <button id="btnInvertOn" class="seg-btn" type="button">Escuro (Invertido)</button>
+              </div>
+              <div class="setting-label" style="margin-top:4px;">Tema da interface</div>
+              <div class="segmented-row" role="group" aria-label="Tema da interface">
+                <button id="btnThemeDark" class="seg-btn" type="button">Escuro</button>
+                <button id="btnThemeLight" class="seg-btn" type="button">Claro</button>
+              </div>
+            </div>
+
+            <div class="setting-card">
+              <div class="setting-label">Gestos (Swipe) na folha</div>
+              <div class="segmented-row" role="group" aria-label="Gestos de deslizar">
+                <button id="btnSwipeOn" class="seg-btn" type="button">ON</button>
+                <button id="btnSwipeOff" class="seg-btn" type="button">OFF</button>
+              </div>
+            </div>
+
+            <div class="setting-card">
+              <div class="setting-label">Transição entre faixas</div>
+              <div class="segmented-row" role="group" aria-label="Transição entre faixas">
+                <button class="seg-btn" data-delay="0" type="button">Desativado (0s)</button>
                 <button class="seg-btn" data-delay="1" type="button">1s</button>
                 <button class="seg-btn" data-delay="2" type="button">2s</button>
                 <button class="seg-btn" data-delay="3" type="button">3s</button>
@@ -1596,41 +1583,20 @@
             </div>
 
             <div class="setting-card">
-              <div class="setting-label">Zoom padrão (passo de 5% em 5%)</div>
-              <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
-                <button id="btnSettingZoomOut" class="btn-secondary" type="button" style="flex:1;">- 5%</button>
-                <strong id="settingZoomLabel" class="tabular" style="min-width:56px; text-align:center;">115%</strong>
-                <button id="btnSettingZoomIn" class="btn-secondary" type="button" style="flex:1;">+ 5%</button>
-              </div>
-            </div>
-
-            <div class="setting-card">
-              <div class="setting-label">Tema da interface</div>
-              <div class="segmented-row" role="group" aria-label="Tema Claro ou Escuro">
-                <button id="btnThemeDark" class="seg-btn" type="button">Escuro</button>
-                <button id="btnThemeLight" class="seg-btn" type="button">Claro</button>
-              </div>
-            </div>
-
-            <div class="setting-card">
-              <div class="setting-label">Gestos de deslizar na folha (próxima/anterior)</div>
-              <div class="segmented-row" role="group" aria-label="Gestos de deslizar">
-                <button id="btnSwipeOn" class="seg-btn" type="button">Ativado</button>
-                <button id="btnSwipeOff" class="seg-btn" type="button">Desativado</button>
-              </div>
-            </div>
-
-            <div class="setting-card">
-              <div class="setting-label">Backup de Blocos (JSON)</div>
-              <div style="display:flex; flex-direction:column; gap:8px;">
-                <button id="btnExportBlocos" class="btn-secondary" type="button">
-                  📤 Exportar Blocos
+              <div class="setting-label">Cofre & Backup Automático (Repertório/.backups)</div>
+              <div id="backupStatusLine" class="meta-line tabular">Nenhum backup recente detectado</div>
+              <button id="btnRestoreBackup" class="btn-success" type="button">
+                ↺ Restaurar Versão Anterior (Backup)
+              </button>
+              <div style="display:flex; gap:8px; margin-top:4px;">
+                <button id="btnExportBlocos" class="btn-secondary" type="button" style="flex:1; font-size:13px;">
+                  📤 Exportar JSON
                 </button>
-                <button id="btnImportBlocos" class="btn-secondary" type="button">
-                  📥 Importar Blocos
+                <button id="btnImportBlocos" class="btn-secondary" type="button" style="flex:1; font-size:13px;">
+                  📥 Importar JSON
                 </button>
-                <input id="importBlocosInput" type="file" accept=".json,application/json" style="display:none" />
               </div>
+              <input id="importBlocosInput" type="file" accept=".json,application/json" style="display:none" />
             </div>
           </div>
         </div>
@@ -1664,17 +1630,21 @@
       // CONSTANTES & ESTADO GLOBAL
       // ==========================================================
       const STORAGE_BLOCOS_KEY = 'palco_cifras_blocos_v1';
-      const STORAGE_PREFS_KEY = 'palco_cifras_prefs_v2';
+      const STORAGE_BACKUPS_KEY = 'palco_cifras_blocos_backups_v1';
+      const STORAGE_PREFS_KEY = 'palco_cifras_prefs_v3';
       const IDB_NAME = 'palco_cifras_db_v1';
       const IDB_STORE = 'handles';
       const IDB_DIR_KEY = 'repertorio_dir';
-      const OFFLINE_CACHE_NAME = 'palco-cifras-cache-v7';
+      const OFFLINE_CACHE_NAME = 'palco-cifras-cache-v8';
       const OFFLINE_LOCAL_ASSETS = ['./pdf.min.js', './pdf.worker.min.js'];
+      const MAX_BACKUP_VERSIONS = 5;
 
       /** @type {Map<string, { key: string, title: string, category: string, source: 'folder' | 'avulso', mp3Url: string | null, pdfUrl: string | null, pdfFile: File | null, pdfRelPath: string | null, pdfUri: string | null, pdfCapacitorDir: string | null, pdfProbeFailed: boolean, mp3Name: string | null, pdfName: string | null, duration: number | null }>} */
       const libraryMap = new Map();
       let libraryList = [];
       let savedDirHandle = null;
+      let activeCapacitorRepertorioRoot = 'Repertório';
+      let isScanningFolder = false;
 
       // Navegação e Filtros da Tela Principal
       let activeScreen = 'main'; // 'main' | 'palco'
@@ -1686,11 +1656,12 @@
       /** @type {string[]} */
       let selectedOrderKeys = [];
 
-      // Blocos Salvos & Estado de Edição/Soma em Blocos
+      // Blocos Salvos & Estado de Proteção / Edição
       /** @type {string[]} */
       let checkedBlocoNames = [];
-      /** @type {Array<{ uid: string, key: string, title: string, sourceBloco: string, included: boolean }>} */
+      /** @type {Array<{ uid: string, key: string, title: string, sourceBloco: string }>} */
       let workingBlocoItems = [];
+      let isBlocosEditUnlocked = false; // Protegido (🔒) por padrão
       /** @type {Set<string>} */
       const expandedPreviewBlocos = new Set();
       let pendingDeleteBlocoName = null;
@@ -1707,10 +1678,8 @@
 
       // Preferências Persistentes (localStorage)
       let isPdfInverted = false;
-      let isCountdownEnabled = false;
-      let zoomLevel = 1.15;
-      let defaultZoomLevel = 1.15;
-      let interTrackDelaySec = 1; // 1 | 2 | 3
+      let zoomLevel = 1.15; // Padrão 115%
+      let interTrackDelaySec = 0; // 0 (Desativado) | 1 | 2 | 3
       let appTheme = 'dark'; // 'dark' | 'light'
       let swipeGesturesEnabled = true;
 
@@ -1721,7 +1690,6 @@
       let interTrackTimer = null;
       let toastTimer = null;
       let isSeeking = false;
-      let lastControlsTriggerMode = 'touch';
       let lastTouchTimestamp = 0;
       let wakeLockSentinel = null;
 
@@ -1748,13 +1716,10 @@
       const screenPalco = document.getElementById('screenPalco');
       const mainScrollArea = document.getElementById('mainScrollArea');
 
-      const nowPlayingBanner = document.getElementById('nowPlayingBanner');
-      const nowPlayingText = document.getElementById('nowPlayingText');
-      const btnReturnToStage = document.getElementById('btnReturnToStage');
-
       const modeBtnPasta = document.getElementById('modeBtnPasta');
       const modeBtnBlocos = document.getElementById('modeBtnBlocos');
       const modeBtnAvulsos = document.getElementById('modeBtnAvulsos');
+      const modeBtnPlayer = document.getElementById('modeBtnPlayer');
       const blocosCountLabel = document.getElementById('blocosCountLabel');
       const avulsosCountLabel = document.getElementById('avulsosCountLabel');
 
@@ -1764,11 +1729,9 @@
 
       const pastaSummary = document.getElementById('pastaSummary');
       const btnReconnectFolder = document.getElementById('btnReconnectFolder');
-      const btnReadPasta = document.getElementById('btnReadPasta');
       const subfolderFilterBar = document.getElementById('subfolderFilterBar');
 
-      const blocosModeSummary = document.getElementById('blocosModeSummary');
-      const btnNewEmptyBloco = document.getElementById('btnNewEmptyBloco');
+      const btnToggleBlocosLockTop = document.getElementById('btnToggleBlocosLockTop');
       const savedBlocosContainer = document.getElementById('savedBlocosContainer');
 
       const avulsosSummary = document.getElementById('avulsosSummary');
@@ -1782,6 +1745,7 @@
       const listHeaderBar = document.getElementById('listHeaderBar');
       const listHeaderTitle = document.getElementById('listHeaderTitle');
       const listHeaderSub = document.getElementById('listHeaderSub');
+      const btnUnlockBlocoEdit = document.getElementById('btnUnlockBlocoEdit');
       const btnSaveBlocoChanges = document.getElementById('btnSaveBlocoChanges');
       const btnSaveBlocoAsNew = document.getElementById('btnSaveBlocoAsNew');
       const btnPlayAllVisible = document.getElementById('btnPlayAllVisible');
@@ -1816,11 +1780,7 @@
       const btnStageRestart = document.getElementById('btnStageRestart');
       const btnStagePlayPause = document.getElementById('btnStagePlayPause');
       const btnStageNext = document.getElementById('btnStageNext');
-      const btnZoomOut = document.getElementById('btnZoomOut');
-      const btnZoomIn = document.getElementById('btnZoomIn');
-      const zoomPercentLabel = document.getElementById('zoomPercentLabel');
-      const btnInvertPdf = document.getElementById('btnInvertPdf');
-      const btnCountdownToggle = document.getElementById('btnCountdownToggle');
+      const btnStageBackQuick = document.getElementById('btnStageBackQuick');
 
       const countdownOverlay = document.getElementById('countdownOverlay');
       const countdownSongTitle = document.getElementById('countdownSongTitle');
@@ -1843,10 +1803,14 @@
       const btnSettingZoomOut = document.getElementById('btnSettingZoomOut');
       const btnSettingZoomIn = document.getElementById('btnSettingZoomIn');
       const settingZoomLabel = document.getElementById('settingZoomLabel');
+      const btnInvertOff = document.getElementById('btnInvertOff');
+      const btnInvertOn = document.getElementById('btnInvertOn');
       const btnThemeDark = document.getElementById('btnThemeDark');
       const btnThemeLight = document.getElementById('btnThemeLight');
       const btnSwipeOn = document.getElementById('btnSwipeOn');
       const btnSwipeOff = document.getElementById('btnSwipeOff');
+      const backupStatusLine = document.getElementById('backupStatusLine');
+      const btnRestoreBackup = document.getElementById('btnRestoreBackup');
       const btnExportBlocos = document.getElementById('btnExportBlocos');
       const btnImportBlocos = document.getElementById('btnImportBlocos');
       const importBlocosInput = document.getElementById('importBlocosInput');
@@ -1870,7 +1834,7 @@
         if (toastTimer) clearTimeout(toastTimer);
         toastTimer = setTimeout(() => {
           toastEl.classList.remove('show');
-        }, 2400);
+        }, 2500);
       }
 
       function normalizeForSearch(str) {
@@ -1925,9 +1889,22 @@
         });
         const countLabel = items.length === 1 ? '1 música' : `${items.length} músicas`;
         if (knownCount === 0) return countLabel;
-        if (totalSecs < 60) return `${countLabel} · < 1 min`;
+        if (totalSecs < 60) return `${countLabel} • < 1 min`;
         const mins = Math.round(totalSecs / 60);
-        return `${countLabel} · ${mins} min`;
+        return `${countLabel} • ${mins} min`;
+      }
+
+      function formatBackupTimestamp(isoOrDate) {
+        const d = new Date(isoOrDate);
+        if (isNaN(d.getTime())) return 'Versão salva';
+        return d.toLocaleString('pt-BR', {
+          day: '2-digit',
+          month: '2-digit',
+          year: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit'
+        });
       }
 
       function createUid() {
@@ -2104,6 +2081,17 @@
         return 'EXTERNAL_STORAGE';
       }
 
+      function getCapacitorUtf8Encoding() {
+        const fs = getCapacitorFilesystem();
+        if (fs && fs.Encoding && fs.Encoding.UTF8) {
+          return fs.Encoding.UTF8;
+        }
+        if (window.Capacitor && window.Capacitor.Encoding && window.Capacitor.Encoding.UTF8) {
+          return window.Capacitor.Encoding.UTF8;
+        }
+        return 'utf8';
+      }
+
       function convertCapacitorUri(uri) {
         if (window.Capacitor && typeof window.Capacitor.convertFileSrc === 'function') {
           return window.Capacitor.convertFileSrc(uri);
@@ -2191,7 +2179,7 @@
         // 3. Terceiro: diretamente via pdfUri sem o parâmetro directory
         addAttempt(resolvedUri, null, `${resolvedUri} (sem directory)`);
 
-        // 4. Variações extras (.PDF maiúsculo e pdfUri com/sem acento) caso os anteriores falhem
+        // 4. Variações extras (.PDF maiúsculo e pdfUri com/sem acento)
         const altAccentUri = toggleRepertorioAccent(resolvedUri);
         addAttempt(altAccentUri, null, `${altAccentUri} (sem directory)`);
         if (pdfRelPath && /\.pdf$/i.test(pdfRelPath)) {
@@ -2229,6 +2217,292 @@
         diagErr.attemptedPaths = errors;
         diagErr.lastPath = lastAttempt ? lastAttempt.path : (pdfRelPath || resolvedUri || '');
         throw diagErr;
+      }
+
+      // ==========================================================
+      // COFRE AUTOMÁTICO & BACKUPS NA PASTA REPERTÓRIO (.backups/)
+      // ==========================================================
+      function sanitizeBlocosMap(rawObj) {
+        const clean = {};
+        if (!rawObj || typeof rawObj !== 'object' || Array.isArray(rawObj)) return clean;
+        const source = (rawObj.blocos && typeof rawObj.blocos === 'object' && !Array.isArray(rawObj.blocos))
+          ? rawObj.blocos
+          : rawObj;
+        Object.entries(source).forEach(([k, val]) => {
+          if (val && Array.isArray(val.items)) {
+            const name = String(val.name || k).trim();
+            if (name) {
+              clean[name] = {
+                name,
+                updatedAt: Number(val.updatedAt) || Date.now(),
+                items: val.items
+                  .map((it) => ({
+                    key: String(it.key || ''),
+                    title: String(it.title || '')
+                  }))
+                  .filter((it) => it.title || it.key)
+              };
+            }
+          }
+        });
+        return clean;
+      }
+
+      function getSavedBlocos() {
+        try {
+          const raw = localStorage.getItem(STORAGE_BLOCOS_KEY);
+          if (!raw) return {};
+          return sanitizeBlocosMap(JSON.parse(raw));
+        } catch (e) {
+          return {};
+        }
+      }
+
+      function getLocalBackupHistory() {
+        try {
+          const raw = localStorage.getItem(STORAGE_BACKUPS_KEY);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function pushLocalBackupSnapshot(previousBlocos) {
+        if (!previousBlocos || Object.keys(previousBlocos).length === 0) return null;
+        const snap = {
+          createdAt: new Date().toISOString(),
+          blocos: previousBlocos
+        };
+        try {
+          const list = getLocalBackupHistory();
+          list.unshift(snap);
+          localStorage.setItem(STORAGE_BACKUPS_KEY, JSON.stringify(list.slice(0, MAX_BACKUP_VERSIONS)));
+        } catch (e) {}
+        return snap;
+      }
+
+      function formatBackupFileName(dateObj) {
+        const p = (n, len = 2) => String(n).padStart(len, '0');
+        return `blocos_backup_${dateObj.getFullYear()}-${p(dateObj.getMonth() + 1)}-${p(dateObj.getDate())}_${p(dateObj.getHours())}-${p(dateObj.getMinutes())}-${p(dateObj.getSeconds())}-${p(dateObj.getMilliseconds(), 3)}.json`;
+      }
+
+      function getRepertorioRootCandidates() {
+        const list = [];
+        if (activeCapacitorRepertorioRoot) list.push(activeCapacitorRepertorioRoot);
+        if (!list.includes('Repertório')) list.push('Repertório');
+        if (!list.includes('Repertorio')) list.push('Repertorio');
+        return list;
+      }
+
+      async function writeCapacitorBackupAndPrune(previousBlocos) {
+        const fsPlugin = getCapacitorFilesystem();
+        if (!fsPlugin || !previousBlocos || Object.keys(previousBlocos).length === 0) return;
+
+        const externalDir = getCapacitorExternalStorageDir();
+        const encoding = getCapacitorUtf8Encoding();
+        const root = activeCapacitorRepertorioRoot || 'Repertório';
+        const backupsDir = `${root}/.backups`;
+
+        try {
+          await fsPlugin.mkdir({ path: backupsDir, directory: externalDir, recursive: true }).catch(() => {});
+          const now = new Date();
+          const fileName = formatBackupFileName(now);
+          const payload = JSON.stringify({
+            version: 2,
+            createdAt: now.toISOString(),
+            blocos: previousBlocos
+          }, null, 2);
+
+          await fsPlugin.writeFile({
+            path: `${backupsDir}/${fileName}`,
+            data: payload,
+            directory: externalDir,
+            encoding
+          });
+
+          const listing = await fsPlugin.readdir({ path: backupsDir, directory: externalDir });
+          const files = (listing && Array.isArray(listing.files)) ? listing.files : [];
+          const backupNames = files
+            .map((f) => typeof f === 'string' ? f : f.name)
+            .filter((name) => name && /^blocos_backup_.*\.json$/i.test(name))
+            .sort((a, b) => b.localeCompare(a));
+
+          for (let i = MAX_BACKUP_VERSIONS; i < backupNames.length; i++) {
+            await fsPlugin.deleteFile({
+              path: `${backupsDir}/${backupNames[i]}`,
+              directory: externalDir
+            }).catch(() => {});
+          }
+        } catch (e) {}
+      }
+
+      async function writeBlocosActiveFileToCapacitor(data) {
+        const fsPlugin = getCapacitorFilesystem();
+        if (!fsPlugin) return false;
+        const externalDir = getCapacitorExternalStorageDir();
+        const encoding = getCapacitorUtf8Encoding();
+        const root = activeCapacitorRepertorioRoot || 'Repertório';
+
+        try {
+          await fsPlugin.mkdir({ path: root, directory: externalDir, recursive: true }).catch(() => {});
+          const payload = JSON.stringify({
+            version: 2,
+            updatedAt: new Date().toISOString(),
+            blocos: data
+          }, null, 2);
+          await fsPlugin.writeFile({
+            path: `${root}/blocos_ativos.json`,
+            data: payload,
+            directory: externalDir,
+            encoding
+          });
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      async function saveBlocosWithVault(newData, createBackupFirst = true) {
+        const previous = getSavedBlocos();
+        if (createBackupFirst && Object.keys(previous).length > 0) {
+          pushLocalBackupSnapshot(previous);
+          await writeCapacitorBackupAndPrune(previous);
+        }
+
+        try {
+          localStorage.setItem(STORAGE_BLOCOS_KEY, JSON.stringify(newData));
+        } catch (e) {
+          showToast('Não foi possível salvar os blocos no armazenamento local');
+        }
+
+        await writeBlocosActiveFileToCapacitor(newData);
+        await refreshBackupStatusUI();
+      }
+
+      async function syncBlocosWithVaultOnStartup() {
+        const fsPlugin = getCapacitorFilesystem();
+        if (!fsPlugin) {
+          await refreshBackupStatusUI();
+          return;
+        }
+
+        const externalDir = getCapacitorExternalStorageDir();
+        const encoding = getCapacitorUtf8Encoding();
+        const roots = getRepertorioRootCandidates();
+
+        let vaultData = null;
+        for (const root of roots) {
+          try {
+            const res = await fsPlugin.readFile({
+              path: `${root}/blocos_ativos.json`,
+              directory: externalDir,
+              encoding
+            });
+            if (res && res.data) {
+              const parsed = sanitizeBlocosMap(JSON.parse(res.data));
+              if (Object.keys(parsed).length > 0) {
+                vaultData = parsed;
+                activeCapacitorRepertorioRoot = root;
+                break;
+              }
+            }
+          } catch (e) {}
+        }
+
+        const localData = getSavedBlocos();
+        const localCount = Object.keys(localData).length;
+
+        if (vaultData) {
+          let changed = false;
+          const merged = Object.assign({}, localData);
+          Object.entries(vaultData).forEach(([name, vaultBloco]) => {
+            if (!merged[name] || (vaultBloco.updatedAt || 0) > (merged[name].updatedAt || 0)) {
+              merged[name] = vaultBloco;
+              changed = true;
+            }
+          });
+          if (changed || localCount === 0) {
+            try {
+              localStorage.setItem(STORAGE_BLOCOS_KEY, JSON.stringify(merged));
+            } catch (e) {}
+            if (localCount === 0 && Object.keys(merged).length > 0) {
+              showToast(`${Object.keys(merged).length} bloco(s) restaurado(s) do cofre Repertório`);
+            }
+          }
+        } else if (localCount > 0) {
+          await writeBlocosActiveFileToCapacitor(localData);
+        }
+
+        await refreshBackupStatusUI();
+      }
+
+      async function findLatestBackupInfo() {
+        const fsPlugin = getCapacitorFilesystem();
+        if (fsPlugin) {
+          const externalDir = getCapacitorExternalStorageDir();
+          const encoding = getCapacitorUtf8Encoding();
+          for (const root of getRepertorioRootCandidates()) {
+            const backupsDir = `${root}/.backups`;
+            try {
+              const listing = await fsPlugin.readdir({ path: backupsDir, directory: externalDir });
+              const files = (listing && Array.isArray(listing.files)) ? listing.files : [];
+              const backupNames = files
+                .map((f) => typeof f === 'string' ? f : f.name)
+                .filter((name) => name && /^blocos_backup_.*\.json$/i.test(name))
+                .sort((a, b) => b.localeCompare(a));
+
+              if (backupNames.length > 0) {
+                const latestName = backupNames[0];
+                const readRes = await fsPlugin.readFile({
+                  path: `${backupsDir}/${latestName}`,
+                  directory: externalDir,
+                  encoding
+                });
+                const parsed = JSON.parse(readRes.data);
+                const blocos = sanitizeBlocosMap(parsed);
+                if (Object.keys(blocos).length > 0) {
+                  return {
+                    source: 'capacitor',
+                    fileName: latestName,
+                    createdAt: parsed.createdAt || null,
+                    count: backupNames.length,
+                    blocos
+                  };
+                }
+              }
+            } catch (e) {}
+          }
+        }
+
+        const localHistory = getLocalBackupHistory();
+        if (localHistory.length > 0 && localHistory[0] && localHistory[0].blocos) {
+          const blocos = sanitizeBlocosMap(localHistory[0].blocos);
+          if (Object.keys(blocos).length > 0) {
+            return {
+              source: 'local',
+              fileName: null,
+              createdAt: localHistory[0].createdAt || null,
+              count: localHistory.length,
+              blocos
+            };
+          }
+        }
+        return null;
+      }
+
+      async function refreshBackupStatusUI() {
+        const latest = await findLatestBackupInfo();
+        if (!latest) {
+          backupStatusLine.textContent = 'Nenhum backup salvo ainda';
+          btnRestoreBackup.disabled = true;
+          return;
+        }
+        const labelDate = latest.createdAt ? formatBackupTimestamp(latest.createdAt) : (latest.fileName || 'Disponível');
+        const totalBlocos = Object.keys(latest.blocos).length;
+        backupStatusLine.textContent = `Último backup: ${labelDate} (${totalBlocos} bloco(s))`;
+        btnRestoreBackup.disabled = false;
       }
 
       // ==========================================================
@@ -2296,7 +2570,7 @@
       }
 
       // ==========================================================
-      // PREFERÊNCIAS (localStorage) & TEMA CLARO / ESCURO
+      // PREFERÊNCIAS (localStorage) & TEMA CLARO / ESCURO / ZOOM
       // ==========================================================
       function clampZoom(val) {
         return Math.max(0.5, Math.min(2.5, Math.round(val * 20) / 20));
@@ -2308,16 +2582,10 @@
           if (!raw) return;
           const p = JSON.parse(raw);
           if (typeof p.isPdfInverted === 'boolean') isPdfInverted = p.isPdfInverted;
-          if (typeof p.isCountdownEnabled === 'boolean') isCountdownEnabled = p.isCountdownEnabled;
-          if (typeof p.defaultZoomLevel === 'number' && isFinite(p.defaultZoomLevel)) {
-            defaultZoomLevel = clampZoom(p.defaultZoomLevel);
-          }
           if (typeof p.zoomLevel === 'number' && isFinite(p.zoomLevel)) {
             zoomLevel = clampZoom(p.zoomLevel);
-          } else {
-            zoomLevel = defaultZoomLevel;
           }
-          if (p.interTrackDelaySec === 1 || p.interTrackDelaySec === 2 || p.interTrackDelaySec === 3) {
+          if (p.interTrackDelaySec === 0 || p.interTrackDelaySec === 1 || p.interTrackDelaySec === 2 || p.interTrackDelaySec === 3) {
             interTrackDelaySec = p.interTrackDelaySec;
           }
           if (p.appTheme === 'light' || p.appTheme === 'dark') {
@@ -2333,9 +2601,7 @@
         try {
           localStorage.setItem(STORAGE_PREFS_KEY, JSON.stringify({
             isPdfInverted,
-            isCountdownEnabled,
             zoomLevel,
-            defaultZoomLevel,
             interTrackDelaySec,
             appTheme,
             swipeGesturesEnabled
@@ -2348,23 +2614,36 @@
         btnThemeDark.classList.toggle('active', appTheme === 'dark');
         btnThemeLight.classList.toggle('active', appTheme === 'light');
 
+        btnInvertOff.classList.toggle('active', !isPdfInverted);
+        btnInvertOn.classList.toggle('active', isPdfInverted);
+
+        pdfCanvas.classList.toggle('inverted', isPdfInverted);
+        pdfContainer.style.backgroundColor = isPdfInverted ? '#000000' : '#0b0c10';
+
         delayBtns.forEach((btn) => {
           btn.classList.toggle('active', Number(btn.dataset.delay) === interTrackDelaySec);
         });
 
-        settingZoomLabel.textContent = Math.round(defaultZoomLevel * 100) + '%';
-        btnSettingZoomOut.disabled = defaultZoomLevel <= 0.501;
-        btnSettingZoomIn.disabled = defaultZoomLevel >= 2.499;
+        settingZoomLabel.textContent = Math.round(zoomLevel * 100) + '%';
+        btnSettingZoomOut.disabled = zoomLevel <= 0.501;
+        btnSettingZoomIn.disabled = zoomLevel >= 2.499;
 
         btnSwipeOn.classList.toggle('active', swipeGesturesEnabled);
         btnSwipeOff.classList.toggle('active', !swipeGesturesEnabled);
       }
 
+      function resetPdfScrollToTopLeft() {
+        try {
+          pdfContainer.scrollTo(0, 0);
+        } catch (e) {}
+        pdfContainer.scrollLeft = 0;
+        pdfContainer.scrollTop = 0;
+      }
+
       function applyZoomUI() {
-        const pct = Math.round(zoomLevel * 100);
-        zoomPercentLabel.textContent = pct + '%';
-        btnZoomOut.disabled = zoomLevel <= 0.501;
-        btnZoomIn.disabled = zoomLevel >= 2.499;
+        settingZoomLabel.textContent = Math.round(zoomLevel * 100) + '%';
+        btnSettingZoomOut.disabled = zoomLevel <= 0.501;
+        btnSettingZoomIn.disabled = zoomLevel >= 2.499;
 
         const containerWidth = window.innerWidth || pdfContainer.clientWidth;
         const containerHeight = window.innerHeight || pdfContainer.clientHeight;
@@ -2388,20 +2667,6 @@
             ? 'auto'
             : 'hidden';
         }
-      }
-
-      function syncStageTogglesUI() {
-        btnInvertPdf.classList.toggle('active-toggle', isPdfInverted);
-        btnInvertPdf.setAttribute('aria-pressed', String(isPdfInverted));
-
-        btnCountdownToggle.classList.toggle('active-toggle', isCountdownEnabled);
-        btnCountdownToggle.textContent = '⏱ Contagem: ' + (isCountdownEnabled ? 'ON' : 'OFF');
-        btnCountdownToggle.setAttribute('aria-pressed', String(isCountdownEnabled));
-
-        pdfCanvas.classList.toggle('inverted', isPdfInverted);
-        pdfContainer.style.backgroundColor = isPdfInverted ? '#000000' : '#0b0c10';
-
-        applyZoomUI();
       }
 
       // ==========================================================
@@ -2456,19 +2721,8 @@
       });
 
       // ==========================================================
-      // ALTERNAR TELA PRINCIPAL / PALCO + BANNER EM SEGUNDO PLANO
+      // NAVEGAÇÃO PRINCIPAL / PALCO + PARADA AO VOLTAR PARA SELEÇÃO
       // ==========================================================
-      function updateNowPlayingBanner() {
-        const hasActiveTrack = currentIndex >= 0 && currentIndex < filaAtual.length;
-        if (activeScreen === 'main' && hasActiveTrack) {
-          const item = filaAtual[currentIndex];
-          nowPlayingText.textContent = `🎵 Tocando agora: ${item.title}`;
-          nowPlayingBanner.classList.add('visible');
-        } else {
-          nowPlayingBanner.classList.remove('visible');
-        }
-      }
-
       function switchToScreen(targetScreen) {
         activeScreen = targetScreen;
         screenMain.classList.toggle('active', targetScreen === 'main');
@@ -2480,7 +2734,7 @@
           enterFullscreenSafe();
           requestWakeLock();
           if (currentStageMode === 'pdf' && currentPdfDoc) {
-            requestAnimationFrame(() => drawPdfPageToCanvas(currentPdfDoc, stageRenderToken));
+            requestAnimationFrame(() => drawPdfPageToCanvas(currentPdfDoc, stageRenderToken, true));
           }
         } else {
           closeStageDrawer();
@@ -2490,16 +2744,24 @@
           releaseWakeLock();
           renderMainScreen();
         }
-        updateNowPlayingBanner();
       }
 
-      btnReturnToStage.addEventListener('click', () => {
-        switchToScreen('palco');
-      });
-
-      btnStageBackToMain.addEventListener('click', () => {
+      function returnToSelectionStopped() {
+        clearInterTrackTimer();
+        cancelCountdown();
+        nextUpBanner.classList.remove('visible');
+        audio.pause();
+        try {
+          audio.currentTime = 0;
+        } catch (e) {}
+        updatePlayPauseUI(false);
+        updateProgressUI();
         switchToScreen('main');
-      });
+      }
+
+      btnStageBackQuick.addEventListener('click', returnToSelectionStopped);
+      drawerBtnBackMain.addEventListener('click', returnToSelectionStopped);
+      btnStageBackToMain.addEventListener('click', returnToSelectionStopped);
 
       // ==========================================================
       // LEITURA RECURSIVA DE PASTA E AVULSOS
@@ -2706,7 +2968,8 @@
 
       async function loadFromCapacitorRepertorio(silentIfMissing = false) {
         const fsPlugin = getCapacitorFilesystem();
-        if (!fsPlugin) return false;
+        if (!fsPlugin || isScanningFolder) return false;
+        isScanningFolder = true;
 
         try {
           if (typeof fsPlugin.checkPermissions === 'function') {
@@ -2729,9 +2992,11 @@
             if (!silentIfMissing) {
               showToast('Pasta "Repertorio" (ou "Repertório") não encontrada no armazenamento interno.');
             }
+            await syncBlocosWithVaultOnStartup();
             return false;
           }
 
+          activeCapacitorRepertorioRoot = repertorioFolders[0];
           showToast('Lendo pasta Repertório e subpastas...');
 
           for (const [k, entry] of Array.from(libraryMap.entries())) {
@@ -2746,10 +3011,12 @@
             await scanCapacitorDirectoryRecursive(fsPlugin, externalDir, rootFolder, '', seenPaths);
           }
 
+          await syncBlocosWithVaultOnStartup();
           rebuildLibraryListAndSync();
+
           const folderSongs = libraryList.filter((s) => s.source === 'folder');
           if (folderSongs.length > 0) {
-            showToast(`Repertório carregado: ${folderSongs.length} música(s)`);
+            showToast(`Repertório atualizado: ${folderSongs.length} música(s)`);
           } else {
             showToast('Nenhum arquivo .mp3 ou .pdf encontrado dentro de Repertório');
           }
@@ -2759,6 +3026,8 @@
             showToast('Erro ao ler a pasta Repertório. Verifique a permissão de armazenamento.');
           }
           return false;
+        } finally {
+          isScanningFolder = false;
         }
       }
 
@@ -2780,38 +3049,43 @@
       }
 
       async function loadFromDirectoryHandle(dirHandle) {
-        if (!dirHandle) return;
-        showToast(`Lendo pasta "${dirHandle.name || 'Repertório'}"...`);
+        if (!dirHandle || isScanningFolder) return;
+        isScanningFolder = true;
+        try {
+          showToast(`Lendo pasta "${dirHandle.name || 'Repertório'}"...`);
 
-        for (const [k, entry] of Array.from(libraryMap.entries())) {
-          if (entry.source === 'folder') {
-            revokeEntryUrls(entry);
-            libraryMap.delete(k);
-          }
-        }
-
-        const collectedFiles = [];
-        await scanDirectoryRecursive(dirHandle, '', collectedFiles);
-
-        let loadedFiles = 0;
-        for (const item of collectedFiles) {
-          try {
-            const file = await item.handle.getFile();
-            if (upsertFileIntoLibrary(file, item.folderKey, item.category, 'folder')) {
-              loadedFiles++;
+          for (const [k, entry] of Array.from(libraryMap.entries())) {
+            if (entry.source === 'folder') {
+              revokeEntryUrls(entry);
+              libraryMap.delete(k);
             }
-          } catch (e) {}
-        }
+          }
 
-        savedDirHandle = dirHandle;
-        updateReconnectButtonUI();
-        rebuildLibraryListAndSync();
+          const collectedFiles = [];
+          await scanDirectoryRecursive(dirHandle, '', collectedFiles);
 
-        const folderSongs = libraryList.filter((s) => s.source === 'folder');
-        if (loadedFiles > 0) {
-          showToast(`Pasta carregada: ${folderSongs.length} música(s)`);
-        } else {
-          showToast(`Nenhum arquivo .mp3 ou .pdf encontrado em "${dirHandle.name}"`);
+          let loadedFiles = 0;
+          for (const item of collectedFiles) {
+            try {
+              const file = await item.handle.getFile();
+              if (upsertFileIntoLibrary(file, item.folderKey, item.category, 'folder')) {
+                loadedFiles++;
+              }
+            } catch (e) {}
+          }
+
+          savedDirHandle = dirHandle;
+          updateReconnectButtonUI();
+          rebuildLibraryListAndSync();
+
+          const folderSongs = libraryList.filter((s) => s.source === 'folder');
+          if (loadedFiles > 0) {
+            showToast(`Pasta carregada: ${folderSongs.length} música(s)`);
+          } else {
+            showToast(`Nenhum arquivo .mp3 ou .pdf encontrado em "${dirHandle.name}"`);
+          }
+        } finally {
+          isScanningFolder = false;
         }
       }
 
@@ -2825,7 +3099,6 @@
           selectedSubfolder = 'Todas';
         }
 
-        // Remove da seleção numerada apenas músicas que saíram totalmente da biblioteca
         selectedOrderKeys = selectedOrderKeys.filter((k) => libraryMap.has(k));
 
         refreshPlayQueueFromLibrary();
@@ -2833,14 +3106,29 @@
         renderStageQueueDrawer();
       }
 
-      btnReadPasta.addEventListener('click', async () => {
+      async function triggerRepertorioFolderSync() {
         if (getCapacitorFilesystem()) {
           await loadFromCapacitorRepertorio(false);
           return;
         }
         if (!('showDirectoryPicker' in window)) {
-          showToast('Use "Arquivos Avulsos" no navegador ou rode no tablet Android.');
+          showToast('Use "📄 Avulsos" no navegador ou rode no tablet Android.');
           return;
+        }
+        if (savedDirHandle) {
+          try {
+            let perm = 'prompt';
+            if (typeof savedDirHandle.queryPermission === 'function') {
+              perm = await savedDirHandle.queryPermission({ mode: 'read' });
+            }
+            if (perm !== 'granted' && typeof savedDirHandle.requestPermission === 'function') {
+              perm = await savedDirHandle.requestPermission({ mode: 'read' });
+            }
+            if (perm === 'granted') {
+              await loadFromDirectoryHandle(savedDirHandle);
+              return;
+            }
+          } catch (e) {}
         }
         try {
           const dirHandle = await window.showDirectoryPicker({ mode: 'read' });
@@ -2850,31 +3138,9 @@
           if (err && err.name === 'AbortError') return;
           showToast('Não foi possível acessar a pasta selecionada.');
         }
-      });
+      }
 
-      btnReconnectFolder.addEventListener('click', async () => {
-        if (getCapacitorFilesystem()) {
-          await loadFromCapacitorRepertorio(false);
-          return;
-        }
-        if (!savedDirHandle) return;
-        try {
-          let perm = 'prompt';
-          if (typeof savedDirHandle.queryPermission === 'function') {
-            perm = await savedDirHandle.queryPermission({ mode: 'read' });
-          }
-          if (perm !== 'granted' && typeof savedDirHandle.requestPermission === 'function') {
-            perm = await savedDirHandle.requestPermission({ mode: 'read' });
-          }
-          if (perm === 'granted') {
-            await loadFromDirectoryHandle(savedDirHandle);
-          } else {
-            showToast('Permissão negada. Toque em "Ler / Atualizar Pasta".');
-          }
-        } catch (e) {
-          showToast('Não foi possível reconectar à pasta salva.');
-        }
-      });
+      btnReconnectFolder.addEventListener('click', triggerRepertorioFolderSync);
 
       btnSelectFiles.addEventListener('click', () => {
         fileInput.click();
@@ -2916,27 +3182,8 @@
       });
 
       // ==========================================================
-      // PERSISTÊNCIA DE BLOCOS SALVOS (localStorage + JSON EXPORT/IMPORT)
+      // BLOCOS BLINDADOS (🔒), COFRE E ARRASTAMENTO TÁTIL (⋮⋮)
       // ==========================================================
-      function getSavedBlocos() {
-        try {
-          const raw = localStorage.getItem(STORAGE_BLOCOS_KEY);
-          if (!raw) return {};
-          const parsed = JSON.parse(raw);
-          return parsed && typeof parsed === 'object' ? parsed : {};
-        } catch (e) {
-          return {};
-        }
-      }
-
-      function setSavedBlocos(data) {
-        try {
-          localStorage.setItem(STORAGE_BLOCOS_KEY, JSON.stringify(data));
-        } catch (e) {
-          showToast('Não foi possível salvar os blocos no armazenamento local');
-        }
-      }
-
       function findInLibrary(key, title) {
         if (key && libraryMap.has(key)) return libraryMap.get(key);
         const normKey = normalizeForSearch(title || key || '');
@@ -2960,12 +3207,7 @@
         };
 
         if (checkedBlocoNames.length > 0) {
-          workingBlocoItems.forEach((it) => {
-            if (it.included) {
-              if (it.key) set.add(it.key);
-              if (it.title) set.add(normalizeForSearch(it.title));
-            }
-          });
+          addItems(workingBlocoItems);
         } else {
           Object.values(saved).forEach((b) => addItems(b.items));
         }
@@ -2986,13 +3228,32 @@
               uid: createUid(),
               key: lib ? lib.key : it.key,
               title: lib ? lib.title : it.title,
-              sourceBloco: name,
-              included: true
+              sourceBloco: name
             });
           });
         });
         workingBlocoItems = combined;
       }
+
+      function setBlocosEditLock(unlocked) {
+        isBlocosEditUnlocked = Boolean(unlocked);
+        if (!isBlocosEditUnlocked) {
+          pendingDeleteBlocoName = null;
+          if (pendingDeleteTimer) {
+            clearTimeout(pendingDeleteTimer);
+            pendingDeleteTimer = null;
+          }
+        }
+        renderMainScreen();
+      }
+
+      btnToggleBlocosLockTop.addEventListener('click', () => {
+        setBlocosEditLock(!isBlocosEditUnlocked);
+      });
+
+      btnUnlockBlocoEdit.addEventListener('click', () => {
+        setBlocosEditLock(!isBlocosEditUnlocked);
+      });
 
       function openSaveBlockModal(titleText, hintText, initialName, itemsToSave) {
         modalPendingItems = (itemsToSave || []).map((it) => ({ key: it.key, title: it.title }));
@@ -3017,7 +3278,7 @@
         if (e.target === saveBlockModal) closeSaveBlockModal();
       });
 
-      saveBlockModalForm.addEventListener('submit', (e) => {
+      saveBlockModalForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const name = modalBlockNameInput.value.trim();
         if (!name) {
@@ -3034,10 +3295,11 @@
           updatedAt: Date.now(),
           items: modalPendingItems.map((it) => ({ key: it.key, title: it.title }))
         };
-        setSavedBlocos(saved);
+        await saveBlocosWithVault(saved, true);
         closeSaveBlockModal();
         showToast(`Bloco "${name}" salvo (${saved[name].items.length} música(s))`);
 
+        isBlocosEditUnlocked = false;
         if (activeMainMode === 'blocos') {
           checkedBlocoNames = [name];
           rebuildWorkingBlocoItems();
@@ -3045,34 +3307,34 @@
         renderMainScreen();
       });
 
-      // Salvar Alterações direto no mesmo bloco em 1 toque
-      btnSaveBlocoChanges.addEventListener('click', () => {
-        if (checkedBlocoNames.length !== 1) return;
+      // Salvar Alterações direto no mesmo bloco em 1 toque (e tranca novamente o cadeado)
+      btnSaveBlocoChanges.addEventListener('click', async () => {
+        if (!isBlocosEditUnlocked || checkedBlocoNames.length !== 1) return;
         const name = checkedBlocoNames[0];
         const saved = getSavedBlocos();
         if (!saved[name]) return;
 
-        const kept = workingBlocoItems.filter((it) => it.included);
-        if (kept.length === 0) {
-          showToast('Mantenha pelo menos 1 música marcada para salvar alterações');
+        if (workingBlocoItems.length === 0) {
+          showToast('Mantenha pelo menos 1 música no bloco ou exclua o bloco');
           return;
         }
 
         saved[name] = {
           name,
           updatedAt: Date.now(),
-          items: kept.map((it) => ({ key: it.key, title: it.title }))
+          items: workingBlocoItems.map((it) => ({ key: it.key, title: it.title }))
         };
-        setSavedBlocos(saved);
+        await saveBlocosWithVault(saved, true);
+        isBlocosEditUnlocked = false;
         rebuildWorkingBlocoItems();
         renderMainScreen();
-        showToast(`Alterações salvas no bloco "${name}"`);
+        showToast(`Alterações salvas e protegidas no bloco "${name}"`);
       });
 
       btnSaveBlocoAsNew.addEventListener('click', () => {
-        const kept = workingBlocoItems.filter((it) => it.included);
-        if (kept.length === 0) {
-          showToast('Marque pelo menos 1 música para salvar');
+        if (!isBlocosEditUnlocked) return;
+        if (workingBlocoItems.length === 0) {
+          showToast('Adicione pelo menos 1 música para salvar');
           return;
         }
         const suggested = checkedBlocoNames.length === 1
@@ -3080,23 +3342,87 @@
           : '';
         openSaveBlockModal(
           'Salvar como Novo Bloco',
-          'Defina o nome do novo bloco mantendo a ordem e as faixas marcadas:',
+          'Defina o nome do novo bloco mantendo a ordem atual:',
           suggested,
-          kept
+          workingBlocoItems
         );
       });
 
-      btnNewEmptyBloco.addEventListener('click', () => {
-        if (filaAtual.length === 0) {
-          showToast('Selecione músicas em "Pasta Repertório" ou "Avulsos" usando as caixinhas ☑️');
-          return;
+      // Arrastamento Tátil (⋮⋮) via touchstart / touchmove / touchend + mouse fallback
+      let dragState = null;
+
+      function updateWorkingBlocoIndicesInDom() {
+        const rows = Array.from(mainSongList.querySelectorAll('.song-row[data-working-idx]'));
+        rows.forEach((r, idx) => {
+          r.dataset.workingIdx = String(idx);
+          const titleEl = r.querySelector('.song-title');
+          if (titleEl && workingBlocoItems[idx]) {
+            titleEl.textContent = `${idx + 1}. ${workingBlocoItems[idx].title}`;
+          }
+        });
+      }
+
+      function moveWorkingItem(fromIdx, toIdx) {
+        if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0) return;
+        if (fromIdx >= workingBlocoItems.length || toIdx >= workingBlocoItems.length) return;
+        const [moved] = workingBlocoItems.splice(fromIdx, 1);
+        workingBlocoItems.splice(toIdx, 0, moved);
+
+        const rows = Array.from(mainSongList.querySelectorAll('.song-row[data-working-idx]'));
+        const draggedEl = rows[fromIdx];
+        const targetEl = rows[toIdx];
+        if (draggedEl && targetEl && draggedEl !== targetEl) {
+          if (fromIdx < toIdx) {
+            mainSongList.insertBefore(draggedEl, targetEl.nextSibling);
+          } else {
+            mainSongList.insertBefore(draggedEl, targetEl);
+          }
+          updateWorkingBlocoIndicesInDom();
         }
-        openSaveBlockModal(
-          'Salvar Fila Atual como Bloco',
-          'Salve a fila que está carregada no momento com um nome:',
-          '',
-          filaAtual
-        );
+      }
+
+      function handleDragMoveClientY(clientY) {
+        if (!dragState) return;
+        const rows = Array.from(mainSongList.querySelectorAll('.song-row[data-working-idx]'));
+        for (let i = 0; i < rows.length; i++) {
+          if (i === dragState.currentIdx) continue;
+          const rect = rows[i].getBoundingClientRect();
+          const midY = rect.top + rect.height / 2;
+          if ((dragState.currentIdx < i && clientY > midY) || (dragState.currentIdx > i && clientY < midY)) {
+            moveWorkingItem(dragState.currentIdx, i);
+            dragState.currentIdx = i;
+            break;
+          }
+        }
+      }
+
+      function endDragReorder() {
+        if (!dragState) return;
+        if (dragState.rowEl) {
+          dragState.rowEl.classList.remove('dragging-row');
+        }
+        dragState = null;
+        renderMainScreen();
+      }
+
+      document.addEventListener('touchmove', (e) => {
+        if (!dragState || !e.touches || e.touches.length === 0) return;
+        e.preventDefault();
+        handleDragMoveClientY(e.touches[0].clientY);
+      }, { passive: false });
+
+      document.addEventListener('touchend', endDragReorder);
+      document.addEventListener('touchcancel', endDragReorder);
+
+      document.addEventListener('mousemove', (e) => {
+        if (!dragState || dragState.mode !== 'mouse') return;
+        handleDragMoveClientY(e.clientY);
+      });
+
+      document.addEventListener('mouseup', () => {
+        if (dragState && dragState.mode === 'mouse') {
+          endDragReorder();
+        }
       });
 
       // ==========================================================
@@ -3151,7 +3477,7 @@
       });
 
       // ==========================================================
-      // RENDERIZAÇÃO DA TELA PRINCIPAL UNIFICADA
+      // RENDERIZAÇÃO DA TELA PRINCIPAL UNIFICADA (4 BOTÕES)
       // ==========================================================
       function getAvailableSubfolders() {
         const set = new Set();
@@ -3195,15 +3521,53 @@
         ctxBlocos.style.display = mode === 'blocos' ? 'block' : 'none';
         ctxAvulsos.style.display = mode === 'avulsos' ? 'block' : 'none';
 
+        isBlocosEditUnlocked = false;
         if (mode === 'blocos') {
           rebuildWorkingBlocoItems();
         }
         renderMainScreen();
       }
 
-      modeBtnPasta.addEventListener('click', () => setMainMode('pasta'));
+      // Botão 📂 Repertório já executa a leitura/atualização automaticamente ao ser tocado
+      modeBtnPasta.addEventListener('click', () => {
+        setMainMode('pasta');
+        triggerRepertorioFolderSync();
+      });
+
       modeBtnBlocos.addEventListener('click', () => setMainMode('blocos'));
       modeBtnAvulsos.addEventListener('click', () => setMainMode('avulsos'));
+
+      // Botão 🎵 Player abre a Tela de Palco com a música atual carregada (ou a primeira da fila selecionada)
+      modeBtnPlayer.addEventListener('click', () => {
+        if (filaAtual.length > 0 && currentIndex >= 0 && currentIndex < filaAtual.length) {
+          switchToScreen('palco');
+          if (currentStageMode === 'empty' || !audio.src) {
+            tocarMusicaDaFila(currentIndex, false);
+          }
+          return;
+        }
+
+        if (selectedOrderKeys.length > 0) {
+          const selectedSongs = selectedOrderKeys.map((k) => libraryMap.get(k)).filter(Boolean);
+          if (selectedSongs.length > 0) {
+            startQueueAndOpenStage(selectedSongs, 0, false);
+            return;
+          }
+        }
+
+        if (activeMainMode === 'blocos' && workingBlocoItems.length > 0) {
+          startQueueAndOpenStage(workingBlocoItems, 0, false);
+          return;
+        }
+
+        const visible = getVisibleFolderOrAvulsoSongs();
+        if (visible.length > 0) {
+          startQueueAndOpenStage(visible, 0, false);
+          return;
+        }
+
+        switchToScreen('palco');
+      });
 
       searchInput.addEventListener('input', () => {
         searchQuery = searchInput.value;
@@ -3243,16 +3607,27 @@
         });
       }
 
+      function updateLockButtonsUI() {
+        const label = isBlocosEditUnlocked ? '🔓 Bloquear Edição' : '🔒 Desbloquear para Editar';
+        btnToggleBlocosLockTop.textContent = label;
+        btnToggleBlocosLockTop.classList.toggle('unlocked-active', isBlocosEditUnlocked);
+
+        btnUnlockBlocoEdit.textContent = label;
+        btnUnlockBlocoEdit.classList.toggle('unlocked-active', isBlocosEditUnlocked);
+      }
+
       function renderSavedBlocosSection() {
         const saved = getSavedBlocos();
         const entries = Object.values(saved).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
         blocosCountLabel.textContent = `(${entries.length})`;
+        btnToggleBlocosLockTop.style.display = entries.length > 0 ? 'inline-flex' : 'none';
+        updateLockButtonsUI();
 
         if (entries.length === 0) {
           savedBlocosContainer.innerHTML = `
             <div class="empty-state" style="padding:24px 16px;">
               <h3>Nenhum bloco salvo</h3>
-              <p>Em <strong>Pasta Repertório</strong> ou <strong>Arquivos Avulsos</strong>, marque as caixinhas das músicas (1, 2, 3...) e toque em <strong>💾 Salvar como Bloco</strong>.</p>
+              <p>Em <strong>📂 Repertório</strong> ou <strong>📄 Avulsos</strong>, marque as caixinhas das músicas (1, 2, 3...) e toque em <strong>💾 Salvar como Bloco</strong>.</p>
             </div>
           `;
           return;
@@ -3279,6 +3654,10 @@
             `;
           }).join('');
 
+          const deleteBtnHtml = isBlocosEditUnlocked
+            ? `<button class="btn-danger-ghost btn-del-bloco" type="button" style="min-height:42px;">${isConfirmingDelete ? 'Confirmar?' : 'Excluir'}</button>`
+            : '';
+
           card.innerHTML = `
             <div class="block-card-row">
               <div class="block-select-area" title="Marcar para somar na lista abaixo">
@@ -3286,7 +3665,7 @@
                   ${isChecked ? '✓' : ''}
                 </button>
                 <div class="song-info">
-                  <div class="song-title">${escapeHtml(bloco.name)}</div>
+                  <div class="song-title">${isBlocosEditUnlocked ? '🔓 ' : '🔒 '}${escapeHtml(bloco.name)}</div>
                   <div class="song-meta tabular">${escapeHtml(formatTotalMinutesSummary(items))}</div>
                 </div>
               </div>
@@ -3294,9 +3673,7 @@
                 <button class="btn-secondary btn-toggle-preview" type="button" style="min-height:42px; min-width:44px; padding:0 12px;" title="Ver prévia das músicas">
                   ${isPreviewOpen ? '▲' : '▼'}
                 </button>
-                <button class="btn-danger-ghost btn-del-bloco" type="button" style="min-height:42px;">
-                  ${isConfirmingDelete ? 'Confirmar?' : 'Excluir'}
-                </button>
+                ${deleteBtnHtml}
               </div>
             </div>
             <div class="block-preview-list ${isPreviewOpen ? 'open' : ''}">
@@ -3311,6 +3688,7 @@
             } else {
               checkedBlocoNames.splice(pos, 1);
             }
+            isBlocosEditUnlocked = false;
             rebuildWorkingBlocoItems();
             renderMainScreen();
           });
@@ -3325,28 +3703,33 @@
             renderMainScreen();
           });
 
-          card.querySelector('.btn-del-bloco').addEventListener('click', (e) => {
-            e.stopPropagation();
-            if (pendingDeleteBlocoName === bloco.name) {
-              if (pendingDeleteTimer) clearTimeout(pendingDeleteTimer);
-              pendingDeleteBlocoName = null;
-              const current = getSavedBlocos();
-              delete current[bloco.name];
-              setSavedBlocos(current);
-              checkedBlocoNames = checkedBlocoNames.filter((n) => n !== bloco.name);
-              rebuildWorkingBlocoItems();
-              renderMainScreen();
-              showToast(`Bloco "${bloco.name}" excluído`);
-            } else {
-              pendingDeleteBlocoName = bloco.name;
-              renderMainScreen();
-              if (pendingDeleteTimer) clearTimeout(pendingDeleteTimer);
-              pendingDeleteTimer = setTimeout(() => {
+          const delBtn = card.querySelector('.btn-del-bloco');
+          if (delBtn) {
+            delBtn.addEventListener('click', async (e) => {
+              e.stopPropagation();
+              if (!isBlocosEditUnlocked) return;
+              if (pendingDeleteBlocoName === bloco.name) {
+                if (pendingDeleteTimer) clearTimeout(pendingDeleteTimer);
                 pendingDeleteBlocoName = null;
+                const current = getSavedBlocos();
+                delete current[bloco.name];
+                await saveBlocosWithVault(current, true);
+                checkedBlocoNames = checkedBlocoNames.filter((n) => n !== bloco.name);
+                isBlocosEditUnlocked = false;
+                rebuildWorkingBlocoItems();
                 renderMainScreen();
-              }, 3000);
-            }
-          });
+                showToast(`Bloco "${bloco.name}" excluído (backup salvo no cofre)`);
+              } else {
+                pendingDeleteBlocoName = bloco.name;
+                renderMainScreen();
+                if (pendingDeleteTimer) clearTimeout(pendingDeleteTimer);
+                pendingDeleteTimer = setTimeout(() => {
+                  pendingDeleteBlocoName = null;
+                  renderMainScreen();
+                }, 3000);
+              }
+            });
+          }
 
           savedBlocosContainer.appendChild(card);
         });
@@ -3380,6 +3763,7 @@
         const currentPlayingKey = currentIndex >= 0 && filaAtual[currentIndex] ? filaAtual[currentIndex].key : null;
 
         if (activeMainMode === 'pasta' || activeMainMode === 'avulsos') {
+          btnUnlockBlocoEdit.style.display = 'none';
           btnSaveBlocoChanges.style.display = 'none';
           btnSaveBlocoAsNew.style.display = 'none';
 
@@ -3388,7 +3772,7 @@
             listHeaderBar.style.display = 'none';
             if (activeMainMode === 'pasta') {
               mainSongList.innerHTML = folderSongs.length === 0
-                ? `<div class="empty-state"><h3>Pasta Repertório não carregada</h3><p>Toque em <strong>📂 Ler / Atualizar Pasta</strong> para escanear sua pasta <strong>Repertório</strong> e subpastas.</p></div>`
+                ? `<div class="empty-state"><h3>Pasta Repertório não carregada</h3><p>Toque em <strong>📂 Repertório</strong> no topo para escanear sua pasta <strong>Repertório</strong> e subpastas.</p></div>`
                 : `<div class="empty-state"><h3>Nenhuma música encontrada</h3><p>Nenhuma música corresponde à subpasta/busca atual.</p></div>`;
             } else {
               mainSongList.innerHTML = avulsoSongs.length === 0
@@ -3406,9 +3790,11 @@
               : `Subpasta: ${selectedSubfolder}`;
             btnPlayAllVisible.textContent = '▶ Tocar Pasta';
           } else {
-            listHeaderTitle.textContent = 'Arquivos Avulsos';
+            listHeaderTitle.textContent = 'Avulsos';
             btnPlayAllVisible.textContent = '▶ Tocar Lista';
           }
+          btnPlayAllVisible.disabled = false;
+          btnShuffleVisible.disabled = false;
           listHeaderSub.textContent = formatTotalMinutesSummary(visible);
 
           mainSongList.innerHTML = '';
@@ -3445,8 +3831,8 @@
             `;
 
             const triggerPlaySubfolder = () => {
-              // Fila segue exclusivamente as músicas visíveis desta subpasta/lista até o fim!
-              startQueueAndOpenStage(visible, idx);
+              // Fila segue exclusivamente as músicas visíveis desta subpasta/lista até o fim
+              startQueueAndOpenStage(visible, idx, true);
             };
 
             row.querySelector('.btn-row-play').addEventListener('click', (e) => {
@@ -3470,23 +3856,23 @@
           return;
         }
 
-        // MODO 2: BLOCOS (lista somada dos blocos marcados)
+        // MODO 2: BLOCOS BLINDADOS (🔒)
         updateSelectionFloatingBarUI();
         if (checkedBlocoNames.length === 0) {
           listHeaderBar.style.display = 'none';
+          btnUnlockBlocoEdit.style.display = 'none';
           btnSaveBlocoChanges.style.display = 'none';
           btnSaveBlocoAsNew.style.display = 'none';
           mainSongList.innerHTML = `
             <div class="empty-state">
               <h3>Selecione um ou mais blocos acima</h3>
-              <p>Marque a caixinha ao lado de qualquer bloco salvo para somar suas músicas aqui, reordenar com <strong>↑ ↓</strong>, desmarcar faixas avulsas e tocar.</p>
+              <p>Marque a caixinha ao lado de qualquer bloco salvo para somar suas músicas aqui com proteção <strong>🔒</strong> contra alterações acidentais.</p>
             </div>
           `;
           return;
         }
 
         const q = normalizeForSearch(searchQuery);
-        const includedItems = workingBlocoItems.filter((it) => it.included);
         const visibleWorking = q
           ? workingBlocoItems.filter((it) => normalizeForSearch(it.title).includes(q))
           : workingBlocoItems;
@@ -3495,13 +3881,16 @@
         listHeaderTitle.textContent = checkedBlocoNames.length === 1
           ? `Bloco: ${checkedBlocoNames[0]}`
           : `${checkedBlocoNames.length} Blocos somados (${checkedBlocoNames.join(' + ')})`;
-        listHeaderSub.textContent = formatTotalMinutesSummary(includedItems);
+        listHeaderSub.textContent = formatTotalMinutesSummary(workingBlocoItems);
         btnPlayAllVisible.textContent = '▶ Tocar Bloco';
-        btnPlayAllVisible.disabled = includedItems.length === 0;
-        btnShuffleVisible.disabled = includedItems.length === 0;
+        btnPlayAllVisible.disabled = workingBlocoItems.length === 0;
+        btnShuffleVisible.disabled = workingBlocoItems.length === 0;
 
-        btnSaveBlocoChanges.style.display = checkedBlocoNames.length === 1 ? 'inline-flex' : 'none';
-        btnSaveBlocoAsNew.style.display = workingBlocoItems.length > 0 ? 'inline-flex' : 'none';
+        btnUnlockBlocoEdit.style.display = 'inline-flex';
+        updateLockButtonsUI();
+
+        btnSaveBlocoChanges.style.display = (isBlocosEditUnlocked && checkedBlocoNames.length === 1) ? 'inline-flex' : 'none';
+        btnSaveBlocoAsNew.style.display = (isBlocosEditUnlocked && workingBlocoItems.length > 0) ? 'inline-flex' : 'none';
 
         if (visibleWorking.length === 0) {
           mainSongList.innerHTML = `
@@ -3513,6 +3902,7 @@
           return;
         }
 
+        const canReorder = isBlocosEditUnlocked && !q;
         mainSongList.innerHTML = '';
         visibleWorking.forEach((item) => {
           const fullIdx = workingBlocoItems.indexOf(item);
@@ -3522,14 +3912,19 @@
           const isPlaying = currentPlayingKey === (lib ? lib.key : item.key);
 
           const row = document.createElement('div');
-          row.className = 'song-row'
-            + (item.included ? '' : ' excluded-row')
-            + (isPlaying ? ' playing-row' : '');
+          row.className = 'song-row' + (isPlaying ? ' playing-row' : '');
+          row.dataset.workingIdx = String(fullIdx);
+
+          const dragHtml = canReorder
+            ? `<div class="drag-handle" role="button" tabindex="0" aria-label="Arrastar para reordenar ${escapeHtml(item.title)}" title="Arraste para reordenar">⋮⋮</div>`
+            : '';
+
+          const removeBtnHtml = isBlocosEditUnlocked
+            ? `<button class="btn-danger-ghost btn-remove-item" type="button" title="Remover música do bloco" aria-label="Remover ${escapeHtml(item.title)}">✕</button>`
+            : '';
 
           row.innerHTML = `
-            <button class="big-check-btn ${item.included ? 'checked' : ''}" type="button" title="Incluir/desmarcar faixa antes de tocar" aria-pressed="${item.included}">
-              ${item.included ? '✓' : '☐'}
-            </button>
+            ${dragHtml}
             <button class="btn-row-play" type="button" title="Iniciar bloco a partir desta faixa" aria-label="Iniciar em ${escapeHtml(item.title)}">
               ▶
             </button>
@@ -3541,42 +3936,53 @@
                 <span>${durText}</span>
               </div>
             </div>
-            <div class="reorder-group">
-              <button class="btn-order btn-up" type="button" ${fullIdx === 0 ? 'disabled' : ''} aria-label="Subir">↑</button>
-              <button class="btn-order btn-down" type="button" ${fullIdx === workingBlocoItems.length - 1 ? 'disabled' : ''} aria-label="Descer">↓</button>
-            </div>
+            ${removeBtnHtml}
           `;
 
-          row.querySelector('.big-check-btn').addEventListener('click', () => {
-            item.included = !item.included;
-            renderMainScreen();
-          });
-
           const playFromThisTrackInBloco = () => {
-            if (!item.included) item.included = true;
-            const queueTracks = workingBlocoItems.filter((it) => it.included);
-            const startIdx = Math.max(0, queueTracks.indexOf(item));
-            startQueueAndOpenStage(queueTracks, startIdx);
+            const startIdx = Math.max(0, workingBlocoItems.indexOf(item));
+            startQueueAndOpenStage(workingBlocoItems, startIdx, true);
           };
 
           row.querySelector('.btn-row-play').addEventListener('click', playFromThisTrackInBloco);
           row.querySelector('.song-info').addEventListener('click', playFromThisTrackInBloco);
 
-          row.querySelector('.btn-up').addEventListener('click', () => {
-            if (fullIdx <= 0) return;
-            const tmp = workingBlocoItems[fullIdx - 1];
-            workingBlocoItems[fullIdx - 1] = workingBlocoItems[fullIdx];
-            workingBlocoItems[fullIdx] = tmp;
-            renderMainScreen();
-          });
+          const dragEl = row.querySelector('.drag-handle');
+          if (dragEl) {
+            dragEl.addEventListener('touchstart', (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              dragState = {
+                mode: 'touch',
+                rowEl: row,
+                currentIdx: Number(row.dataset.workingIdx)
+              };
+              row.classList.add('dragging-row');
+            }, { passive: false });
 
-          row.querySelector('.btn-down').addEventListener('click', () => {
-            if (fullIdx >= workingBlocoItems.length - 1) return;
-            const tmp = workingBlocoItems[fullIdx + 1];
-            workingBlocoItems[fullIdx + 1] = workingBlocoItems[fullIdx];
-            workingBlocoItems[fullIdx] = tmp;
-            renderMainScreen();
-          });
+            dragEl.addEventListener('mousedown', (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              dragState = {
+                mode: 'mouse',
+                rowEl: row,
+                currentIdx: Number(row.dataset.workingIdx)
+              };
+              row.classList.add('dragging-row');
+            });
+          }
+
+          const remBtn = row.querySelector('.btn-remove-item');
+          if (remBtn) {
+            remBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              const idxToRemove = workingBlocoItems.indexOf(item);
+              if (idxToRemove !== -1) {
+                workingBlocoItems.splice(idxToRemove, 1);
+                renderMainScreen();
+              }
+            });
+          }
 
           mainSongList.appendChild(row);
         });
@@ -3584,25 +3990,23 @@
 
       btnPlayAllVisible.addEventListener('click', () => {
         if (activeMainMode === 'blocos') {
-          const items = workingBlocoItems.filter((it) => it.included);
-          if (items.length === 0) return;
-          startQueueAndOpenStage(items, 0);
+          if (workingBlocoItems.length === 0) return;
+          startQueueAndOpenStage(workingBlocoItems, 0, true);
         } else {
           const visible = getVisibleFolderOrAvulsoSongs();
           if (visible.length === 0) return;
-          startQueueAndOpenStage(visible, 0);
+          startQueueAndOpenStage(visible, 0, true);
         }
       });
 
       btnShuffleVisible.addEventListener('click', () => {
         if (activeMainMode === 'blocos') {
-          const items = workingBlocoItems.filter((it) => it.included);
-          if (items.length === 0) return;
-          startQueueAndOpenStage(shuffleArray(items), 0);
+          if (workingBlocoItems.length === 0) return;
+          startQueueAndOpenStage(shuffleArray(workingBlocoItems), 0, true);
         } else {
           const visible = getVisibleFolderOrAvulsoSongs();
           if (visible.length === 0) return;
-          startQueueAndOpenStage(shuffleArray(visible), 0);
+          startQueueAndOpenStage(shuffleArray(visible), 0, true);
         }
       });
 
@@ -3643,12 +4047,12 @@
         }
       }
 
-      function startQueueAndOpenStage(rawItems, startIndex = 0) {
+      function startQueueAndOpenStage(rawItems, startIndex = 0, autoPlay = true) {
         if (!rawItems || rawItems.length === 0) return;
         filaAtual = rawItems.map((it) => buildPlayItemFromSong(it));
         const safeIdx = Math.max(0, Math.min(startIndex, filaAtual.length - 1));
         switchToScreen('palco');
-        tocarMusicaDaFila(safeIdx, true);
+        tocarMusicaDaFila(safeIdx, autoPlay);
       }
 
       function clearInterTrackTimer() {
@@ -3693,7 +4097,7 @@
         btnStageBackToMain.style.display = showBackButton ? 'inline-flex' : 'none';
       }
 
-      async function drawPdfPageToCanvas(pdfDoc, token) {
+      async function drawPdfPageToCanvas(pdfDoc, token, forceResetScroll = true) {
         if (!pdfDoc || token !== stageRenderToken) return;
 
         try {
@@ -3723,6 +4127,7 @@
           stageEmpty.style.display = 'none';
           pdfCanvas.style.display = 'block';
           applyZoomUI();
+          if (forceResetScroll) resetPdfScrollToTopLeft();
 
           const ctx = pdfCanvas.getContext('2d');
           ctx.clearRect(0, 0, pdfCanvas.width, pdfCanvas.height);
@@ -3739,7 +4144,13 @@
             intent: 'print'
           });
           await currentPdfRenderTask.promise;
-          if (token === stageRenderToken) currentPdfRenderTask = null;
+          if (token === stageRenderToken) {
+            currentPdfRenderTask = null;
+            if (forceResetScroll) {
+              resetPdfScrollToTopLeft();
+              requestAnimationFrame(() => resetPdfScrollToTopLeft());
+            }
+          }
         } catch (err) {
           if (err && err.name === 'RenderingCancelledException') return;
           if (token === stageRenderToken) {
@@ -3759,8 +4170,7 @@
         const token = stageRenderToken;
 
         clearStageViewers();
-        pdfContainer.scrollTop = 0;
-        pdfContainer.scrollLeft = 0;
+        resetPdfScrollToTopLeft();
 
         if (currentPdfDoc) {
           try { currentPdfDoc.destroy(); } catch (e) {}
@@ -3822,7 +4232,7 @@
           }
 
           currentPdfDoc = pdfDoc;
-          await drawPdfPageToCanvas(pdfDoc, token);
+          await drawPdfPageToCanvas(pdfDoc, token, true);
         } catch (err) {
           if (token === stageRenderToken) {
             if (track) track.pdfProbeFailed = true;
@@ -3872,14 +4282,14 @@
         }
       }
 
-      function iniciarAudioComOuSemContagem(songTitle) {
+      function iniciarTransicaoComDelay(songTitle, seconds) {
         cancelCountdown();
         if (!audio.src) {
           updatePlayPauseUI(false);
           return;
         }
 
-        if (isCountdownEnabled) {
+        if (seconds > 0) {
           try {
             audio.muted = true;
             const unlockPromise = audio.play();
@@ -3894,7 +4304,7 @@
             }
           } catch (e) { audio.muted = false; }
 
-          let remaining = 3;
+          let remaining = seconds;
           countdownSongTitle.textContent = songTitle;
           countdownNumber.textContent = String(remaining);
           countdownOverlay.classList.add('active');
@@ -3917,6 +4327,7 @@
         clearInterTrackTimer();
         cancelCountdown();
         nextUpBanner.classList.remove('visible');
+        resetPdfScrollToTopLeft();
 
         if (index < 0 || index >= filaAtual.length) {
           currentIndex = -1;
@@ -3926,7 +4337,6 @@
           audio.load();
           updateStageControlsState();
           updateProgressUI();
-          updateNowPlayingBanner();
           renderStageQueueDrawer();
           return;
         }
@@ -3956,7 +4366,7 @@
           audio.src = item.mp3Url;
           audio.load();
           if (autoPlay) {
-            iniciarAudioComOuSemContagem(nome);
+            executeSafeAudioPlay();
           }
         } else {
           noAudioBadge.style.display = 'inline';
@@ -3968,12 +4378,11 @@
         timeCurrent.textContent = '00:00';
         timeTotal.textContent = '00:00';
         bottomProgressFill.style.width = '0%';
-        updatePlayPauseUI(Boolean(autoPlay && item.mp3Url && !isCountdownEnabled));
+        updatePlayPauseUI(Boolean(autoPlay && item.mp3Url));
         updateStageControlsState();
-        updateNowPlayingBanner();
         renderStageQueueDrawer();
 
-        // Renderiza o PDF em paralelo
+        // Renderiza o PDF em paralelo (com alinhamento garantido em 0, 0)
         limparERenderizarCifra(item);
       }
 
@@ -3990,7 +4399,7 @@
 
       function updatePlayPauseUI(isPlaying) {
         btnStagePlayPause.classList.toggle('playing', isPlaying);
-        btnStagePlayPause.textContent = isPlaying ? '⏸ Pause' : '▶ Play';
+        btnStagePlayPause.textContent = isPlaying ? '⏸ Pause' : '⏯ Play';
       }
 
       function updateNextUpBanner(duration, current) {
@@ -4041,13 +4450,7 @@
         if (!audio.src) return;
 
         if (audio.paused) {
-          const item = filaAtual[currentIndex];
-          const atStart = audio.currentTime < 0.3;
-          if (atStart && item) {
-            iniciarAudioComOuSemContagem(item.title);
-          } else {
-            executeSafeAudioPlay();
-          }
+          executeSafeAudioPlay();
         } else {
           audio.pause();
         }
@@ -4081,25 +4484,19 @@
 
       audio.addEventListener('timeupdate', () => updateProgressUI());
 
-      // TRANSIÇÃO AUTOMÁTICA COM INTERVALO CONFIGURADO NOS AJUSTES (1s | 2s | 3s)
+      // TRANSIÇÃO AUTOMÁTICA COM SELETOR ÚNICO (Desativado (0s) | 1s | 2s | 3s)
       audio.onended = function () {
         updatePlayPauseUI(false);
         nextUpBanner.classList.remove('visible');
 
         if (currentIndex + 1 < filaAtual.length) {
           const nextIdx = currentIndex + 1;
-          // Carrega visualmente a cifra da próxima música já no respiro e inicia áudio após o intervalo
-          tocarMusicaDaFila(nextIdx, false);
-          clearInterTrackTimer();
-          const delayMs = interTrackDelaySec * 1000;
-          interTrackTimer = setTimeout(() => {
-            interTrackTimer = null;
-            if (currentIndex === nextIdx && filaAtual[nextIdx]) {
-              if (filaAtual[nextIdx].mp3Url) {
-                iniciarAudioComOuSemContagem(filaAtual[nextIdx].title);
-              }
-            }
-          }, delayMs);
+          if (interTrackDelaySec === 0) {
+            tocarMusicaDaFila(nextIdx, true);
+          } else {
+            tocarMusicaDaFila(nextIdx, false);
+            iniciarTransicaoComDelay(filaAtual[nextIdx].title, interTrackDelaySec);
+          }
         } else {
           exitFullscreenSafe();
           releaseWakeLock();
@@ -4107,7 +4504,7 @@
       };
 
       // ==========================================================
-      // CONTROLES DO PALCO (RECOLHE APÓS 2,5s DE INATIVIDADE)
+      // CONTROLES DO PALCO (RECOLHE APÓS 2,5s SEM TOQUE)
       // ==========================================================
       function clearControlsHideTimer() {
         if (controlsHideTimer) {
@@ -4136,7 +4533,6 @@
       }
 
       function showStageControls(mode) {
-        lastControlsTriggerMode = mode;
         setStageControlsCollapsed(false);
         clearControlsHideTimer();
         if (mode === 'touch') {
@@ -4168,7 +4564,6 @@
 
       floatingControls.addEventListener('mouseenter', () => {
         if (Date.now() - lastTouchTimestamp < 600) return;
-        lastControlsTriggerMode = 'mouse';
         clearControlsHideTimer();
       });
 
@@ -4179,7 +4574,6 @@
 
       floatingControls.addEventListener('touchstart', () => {
         lastTouchTimestamp = Date.now();
-        lastControlsTriggerMode = 'touch';
         touchControlsInactivityReset();
       }, { passive: true });
 
@@ -4234,42 +4628,6 @@
         touchControlsInactivityReset();
       });
 
-      function updateZoom(delta) {
-        const next = clampZoom(zoomLevel + delta);
-        if (next === zoomLevel) return;
-        zoomLevel = next;
-        savePrefs();
-        applyZoomUI();
-      }
-
-      btnZoomOut.addEventListener('click', () => {
-        updateZoom(-0.05);
-        touchControlsInactivityReset();
-        btnZoomOut.blur();
-      });
-
-      btnZoomIn.addEventListener('click', () => {
-        updateZoom(0.05);
-        touchControlsInactivityReset();
-        btnZoomIn.blur();
-      });
-
-      btnInvertPdf.addEventListener('click', () => {
-        isPdfInverted = !isPdfInverted;
-        savePrefs();
-        syncStageTogglesUI();
-        touchControlsInactivityReset();
-        btnInvertPdf.blur();
-      });
-
-      btnCountdownToggle.addEventListener('click', () => {
-        isCountdownEnabled = !isCountdownEnabled;
-        savePrefs();
-        syncStageTogglesUI();
-        touchControlsInactivityReset();
-        btnCountdownToggle.blur();
-      });
-
       // ==========================================================
       // GESTOS DE DESLIZAR NA FOLHA DO PALCO (ESQUERDA / DIREITA)
       // ==========================================================
@@ -4283,7 +4641,7 @@
           return;
         }
         const t = e.touches[0];
-        if (t.clientX <= 46 && t.clientY <= 72) {
+        if (t.clientX <= 120 && t.clientY <= 120) {
           sheetSwipeActive = false;
           return;
         }
@@ -4307,12 +4665,10 @@
 
         const maxScrollLeft = Math.max(0, pdfContainer.scrollWidth - pdfContainer.clientWidth);
         if (dx < 0) {
-          // Deslizar para esquerda -> próxima (se não houver mais rolagem para a direita)
           if (pdfContainer.scrollLeft >= maxScrollLeft - 4) {
             goToNextTrack();
           }
         } else {
-          // Deslizar para direita -> anterior (se encostado na borda esquerda)
           if (pdfContainer.scrollLeft <= 4) {
             goToPrevTrack();
           }
@@ -4329,6 +4685,7 @@
         drawerSecQueue.classList.toggle('active', isQueue);
         drawerSecSettings.classList.toggle('active', !isQueue);
         if (isQueue) renderStageQueueDrawer();
+        if (!isQueue) refreshBackupStatusUI();
       }
 
       function openStageDrawer(tab = 'queue') {
@@ -4374,26 +4731,23 @@
       btnCloseDrawer.addEventListener('click', closeStageDrawer);
       stageDrawerBackdrop.addEventListener('click', closeStageDrawer);
 
-      drawerBtnBackMain.addEventListener('click', () => {
-        switchToScreen('main');
-      });
-
       drawerBtnQueue.addEventListener('click', () => setDrawerTab('queue'));
       drawerBtnSettings.addEventListener('click', () => setDrawerTab('settings'));
 
-      // Eventos de ⚙️ Ajustes
+      // Eventos centralizados de ⚙️ Ajustes
       delayBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
           interTrackDelaySec = Number(btn.dataset.delay);
           savePrefs();
           syncThemeAndSettingsUI();
-          showToast(`Intervalo entre músicas: ${interTrackDelaySec}s`);
+          showToast(interTrackDelaySec === 0
+            ? 'Transição entre faixas: Desativado (0s)'
+            : `Transição entre faixas: ${interTrackDelaySec}s`);
         });
       });
 
       btnSettingZoomOut.addEventListener('click', () => {
-        const next = clampZoom(defaultZoomLevel - 0.05);
-        defaultZoomLevel = next;
+        const next = clampZoom(zoomLevel - 0.05);
         zoomLevel = next;
         savePrefs();
         syncThemeAndSettingsUI();
@@ -4401,12 +4755,23 @@
       });
 
       btnSettingZoomIn.addEventListener('click', () => {
-        const next = clampZoom(defaultZoomLevel + 0.05);
-        defaultZoomLevel = next;
+        const next = clampZoom(zoomLevel + 0.05);
         zoomLevel = next;
         savePrefs();
         syncThemeAndSettingsUI();
         applyZoomUI();
+      });
+
+      btnInvertOff.addEventListener('click', () => {
+        isPdfInverted = false;
+        savePrefs();
+        syncThemeAndSettingsUI();
+      });
+
+      btnInvertOn.addEventListener('click', () => {
+        isPdfInverted = true;
+        savePrefs();
+        syncThemeAndSettingsUI();
       });
 
       btnThemeDark.addEventListener('click', () => {
@@ -4431,6 +4796,22 @@
         swipeGesturesEnabled = false;
         savePrefs();
         syncThemeAndSettingsUI();
+      });
+
+      // Restaurar Versão Anterior (Backup) em 1 toque
+      btnRestoreBackup.addEventListener('click', async () => {
+        const latest = await findLatestBackupInfo();
+        if (!latest || !latest.blocos) {
+          showToast('Nenhum backup anterior encontrado');
+          return;
+        }
+        await saveBlocosWithVault(latest.blocos, false);
+        checkedBlocoNames = [];
+        isBlocosEditUnlocked = false;
+        rebuildWorkingBlocoItems();
+        renderMainScreen();
+        const label = latest.createdAt ? formatBackupTimestamp(latest.createdAt) : 'versão anterior';
+        showToast(`Blocos restaurados (${label})`);
       });
 
       // Exportar / Importar Blocos em JSON
@@ -4466,38 +4847,16 @@
         try {
           const text = await file.text();
           const parsed = JSON.parse(text);
-          const importedMap = (parsed && parsed.blocos && typeof parsed.blocos === 'object')
-            ? parsed.blocos
-            : parsed;
-
-          if (!importedMap || typeof importedMap !== 'object' || Array.isArray(importedMap)) {
-            throw new Error('Formato JSON inválido');
-          }
-
-          const current = getSavedBlocos();
-          let importedCount = 0;
-          Object.entries(importedMap).forEach(([key, val]) => {
-            if (val && Array.isArray(val.items)) {
-              const name = String(val.name || key).trim();
-              if (name) {
-                current[name] = {
-                  name,
-                  updatedAt: val.updatedAt || Date.now(),
-                  items: val.items.map((it) => ({
-                    key: String(it.key || ''),
-                    title: String(it.title || '')
-                  })).filter((it) => it.title || it.key)
-                };
-                importedCount++;
-              }
-            }
-          });
-
+          const importedMap = sanitizeBlocosMap(parsed);
+          const importedCount = Object.keys(importedMap).length;
           if (importedCount === 0) {
             throw new Error('Nenhum bloco válido encontrado no arquivo');
           }
 
-          setSavedBlocos(current);
+          const current = getSavedBlocos();
+          Object.assign(current, importedMap);
+          await saveBlocosWithVault(current, true);
+          isBlocosEditUnlocked = false;
           rebuildWorkingBlocoItems();
           renderMainScreen();
           showToast(`${importedCount} bloco(s) importado(s) com sucesso`);
@@ -4531,7 +4890,7 @@
         if (resizeTimer) clearTimeout(resizeTimer);
         resizeTimer = setTimeout(() => {
           if (activeScreen === 'palco' && currentStageMode === 'pdf' && currentPdfDoc) {
-            drawPdfPageToCanvas(currentPdfDoc, stageRenderToken);
+            drawPdfPageToCanvas(currentPdfDoc, stageRenderToken, false);
           }
         }, 90);
       }
@@ -4549,7 +4908,7 @@
       async function init() {
         loadPrefs();
         syncThemeAndSettingsUI();
-        syncStageTogglesUI();
+        applyZoomUI();
         setStageControlsCollapsed(true);
         setMainMode('pasta');
         registerOfflineSupport();
@@ -4560,6 +4919,7 @@
         } else {
           savedDirHandle = await loadDirectoryHandleFromIdb();
           updateReconnectButtonUI();
+          await refreshBackupStatusUI();
         }
       }
 
