@@ -77,10 +77,15 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    button, input {
+    button, input, select {
       font-family: inherit;
       font-size: inherit;
       color: inherit;
+    }
+
+    select.text-input option {
+      background: var(--bg-surface);
+      color: var(--text-primary);
     }
 
     button {
@@ -827,31 +832,30 @@
       pointer-events: none;
     }
 
-    /* Faixa discreta nos últimos 10 segundos */
+    /* Faixa discreta nos últimos 10 segundos (restrita à metade inferior direita) */
     .next-up-banner {
       position: fixed;
-      left: 16px;
-      right: 16px;
-      bottom: 12px;
-      max-width: 680px;
-      margin: 0 auto;
+      right: 12px;
+      left: auto;
+      bottom: calc(24px + env(safe-area-inset-bottom));
+      width: auto;
+      max-width: calc(50vw - 12px);
       z-index: 33;
-      padding: 8px 14px;
-      border-radius: var(--radius-md);
-      background: rgba(14, 16, 24, 0.78);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      border: 1px solid rgba(245, 158, 11, 0.45);
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      background: linear-gradient(90deg, rgba(8, 9, 13, 0) 0%, rgba(8, 9, 13, 0.28) 18%, rgba(8, 9, 13, 0.44) 100%);
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9), 0 0 10px rgba(0, 0, 0, 0.7);
+      border: none;
       color: #f4f5f7;
-      font-size: 14px;
-      font-weight: 700;
-      text-align: center;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-align: right;
       white-space: nowrap;
       overflow: hidden;
-      text-overflow: ellipsis;
       pointer-events: none;
       opacity: 0;
-      transform: translateY(8px);
+      transform: translateY(6px);
       transition: opacity 200ms ease, transform 200ms ease;
     }
 
@@ -860,7 +864,23 @@
       transform: translateY(0);
     }
 
-    /* Linha tênue de progresso na borda inferior */
+    .next-up-marquee {
+      display: inline-block;
+      white-space: nowrap;
+      will-change: transform;
+      animation: nextUpScroll 7s linear infinite;
+    }
+
+    @keyframes nextUpScroll {
+      0% {
+        transform: translateX(100%);
+      }
+      100% {
+        transform: translateX(-100%);
+      }
+    }
+
+    /* Barra de progresso ultrafina centralizada (80%) em vermelho sangue (#B91C1C) */
     .stage-bottom-fixed {
       position: fixed;
       left: 0;
@@ -871,22 +891,74 @@
     }
 
     .bottom-progress-bar {
-      height: 5px;
+      position: fixed;
+      left: 10%;
+      right: auto;
+      width: 80%;
+      bottom: calc(6px + env(safe-area-inset-bottom));
+      height: 12px;
       z-index: 34;
-      background: rgba(255, 255, 255, 0.14);
-      pointer-events: none;
+      background: transparent;
+      pointer-events: none !important;
+      display: flex;
+      align-items: center;
       opacity: 1;
+      filter: none !important;
+      transition: opacity 200ms ease;
     }
 
     .bottom-progress-bar.hidden {
       opacity: 0;
     }
 
+    .bottom-progress-track {
+      position: relative;
+      width: 100%;
+      height: 1px;
+      background: rgba(156, 163, 175, 0.55);
+      pointer-events: none;
+    }
+
+    .bottom-progress-cap {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 1px;
+      height: 8px;
+      background: #B91C1C;
+      pointer-events: none;
+    }
+
+    .bottom-progress-cap.start {
+      left: 0;
+    }
+
+    .bottom-progress-cap.end {
+      right: 0;
+    }
+
     .bottom-progress-fill {
-      height: 100%;
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 1px;
       width: 0%;
-      background: linear-gradient(90deg, #f59e0b, #fbbf24);
+      background: #B91C1C;
       transition: width 120ms linear;
+      pointer-events: none;
+    }
+
+    .bottom-progress-pointer {
+      position: absolute;
+      left: 0%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #B91C1C;
+      transition: left 120ms linear;
+      pointer-events: none;
     }
 
     .bottom-hotzone {
@@ -1364,6 +1436,7 @@
                   </button>
                 </div>
               </div>
+              <div id="blocosCategoryFilterBar" class="subfolder-bar" style="display:none; margin-bottom: 10px;"></div>
               <div id="savedBlocosContainer" class="blocks-stack"></div>
             </div>
 
@@ -1394,7 +1467,7 @@
                   <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                 </svg>
               </span>
-              <input id="searchInput" class="text-input" type="search" placeholder="🔍 Busca instantânea pelo nome da música..." autocomplete="off" />
+              <input id="searchInput" class="text-input" type="search" placeholder="Busca instantânea pelo nome da música..." autocomplete="off" />
               <button id="btnClearSearch" class="search-clear" type="button" aria-label="Limpar busca">✕</button>
             </div>
           </div>
@@ -1437,8 +1510,11 @@
         <button id="btnPlaySelectedRandom" class="btn-sel-action" type="button">
           🔀 Tocar Aleatório (0)
         </button>
+        <button id="btnAddSelectedToCurrentBlock" class="btn-sel-action" type="button" style="display:none;">
+          + Adicionar ao Bloco Atual
+        </button>
         <button id="btnSaveSelectedAsBlock" class="btn-sel-action" type="button">
-          💾 Salvar como Bloco
+          Salvar como novo bloco
         </button>
         <button id="btnClearSelection" class="btn-sel-action clear" type="button">
           ✖ Limpar
@@ -1465,12 +1541,19 @@
         <span class="stage-hidden-menu-tab" aria-hidden="true">☰</span>
       </button>
 
-      <!-- Faixa discreta nos últimos 10 segundos -->
-      <div id="nextUpBanner" class="next-up-banner" aria-live="polite"></div>
+      <!-- Faixa discreta nos últimos 10 segundos (metade inferior direita) -->
+      <div id="nextUpBanner" class="next-up-banner" aria-live="polite">
+        <span id="nextUpMarquee" class="next-up-marquee"></span>
+      </div>
 
-      <!-- Linha tênue de progresso na borda inferior -->
-      <div id="bottomProgressBar" class="stage-bottom-fixed bottom-progress-bar" aria-hidden="true">
-        <div id="bottomProgressFill" class="bottom-progress-fill"></div>
+      <!-- Barra de progresso ultrafina centralizada (80%) em vermelho sangue (#B91C1C) -->
+      <div id="bottomProgressBar" class="bottom-progress-bar" aria-hidden="true">
+        <div class="bottom-progress-track">
+          <span class="bottom-progress-cap start"></span>
+          <div id="bottomProgressFill" class="bottom-progress-fill"></div>
+          <span id="bottomProgressPointer" class="bottom-progress-pointer"></span>
+          <span class="bottom-progress-cap end"></span>
+        </div>
       </div>
 
       <!-- Área sensível inferior para subir os controles -->
@@ -1537,6 +1620,13 @@
         <div class="drawer-body">
           <!-- Seção Fila Atual -->
           <div id="drawerSecQueue" class="drawer-section active">
+            <div class="setting-card" style="padding:10px;">
+              <div class="setting-label">Ordem da Fila Ativa</div>
+              <div class="segmented-row" role="group" aria-label="Modo de execução da fila ativa">
+                <button id="btnQueueModeSeq" class="seg-btn active" type="button">Sequencial</button>
+                <button id="btnQueueModeMix" class="seg-btn" type="button">🔀 Mesclado</button>
+              </div>
+            </div>
             <div id="drawerQueueList" class="song-stack"></div>
           </div>
 
@@ -1607,9 +1697,16 @@
   <!-- Modal Customizado para Nomear/Salvar Bloco (sem window.prompt) -->
   <div id="saveBlockModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="saveBlockModalTitle">
     <form id="saveBlockModalForm" class="modal-card">
-      <h2 id="saveBlockModalTitle" class="modal-title">Salvar como Bloco</h2>
-      <div id="saveBlockModalHint" class="meta-line">Digite um nome para este bloco (ex: MPB 1, Baile 2):</div>
-      <input id="modalBlockNameInput" class="text-input no-icon" type="text" placeholder="Nome do bloco..." maxlength="60" required />
+      <h2 id="saveBlockModalTitle" class="modal-title">Salvar como novo bloco</h2>
+      <div id="saveBlockModalHint" class="meta-line">Escolha a categoria e digite o nome completo do bloco:</div>
+      <div style="display:flex; flex-direction:column; gap:6px;">
+        <label for="modalBlockCategorySelect" class="setting-label">Categoria / Estilo</label>
+        <select id="modalBlockCategorySelect" class="text-input no-icon"></select>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:6px;">
+        <label for="modalBlockNameInput" class="setting-label">Nome completo do bloco</label>
+        <input id="modalBlockNameInput" class="text-input no-icon" type="text" placeholder="Ex: MPB Show 1, Baile Gaúcho..." maxlength="60" required />
+      </div>
       <div class="modal-actions">
         <button id="btnCancelSaveModal" class="btn-secondary" type="button">Cancelar</button>
         <button class="btn-primary" type="submit">Salvar</button>
@@ -1650,6 +1747,7 @@
       let activeScreen = 'main'; // 'main' | 'palco'
       let activeMainMode = 'pasta'; // 'pasta' | 'blocos' | 'avulsos'
       let selectedSubfolder = 'Todas';
+      let selectedBlocoCategory = 'Todos';
       let searchQuery = '';
 
       // Seleção Numerada (1, 2, 3...) na lista principal
@@ -1674,7 +1772,11 @@
       // Fila Atual & Reprodução no Palco
       /** @type {Array<{ uid: string, key: string, title: string, mp3Url: string | null, pdfFile: File | null, pdfUrl: string | null, pdfRelPath: string | null, pdfUri: string | null, pdfCapacitorDir: string | null, pdfProbeFailed: boolean }>} */
       let filaAtual = [];
+      /** @type {Array<{ uid: string, key: string, title: string, mp3Url: string | null, pdfFile: File | null, pdfUrl: string | null, pdfRelPath: string | null, pdfUri: string | null, pdfCapacitorDir: string | null, pdfProbeFailed: boolean }>} */
+      let filaSequencialBase = [];
+      let stageQueuePlayMode = 'sequencial'; // 'sequencial' | 'mesclado'
       let currentIndex = -1;
+      let activeNextUpTitle = '';
 
       // Preferências Persistentes (localStorage)
       let isPdfInverted = false;
@@ -1732,6 +1834,7 @@
       const subfolderFilterBar = document.getElementById('subfolderFilterBar');
 
       const btnToggleBlocosLockTop = document.getElementById('btnToggleBlocosLockTop');
+      const blocosCategoryFilterBar = document.getElementById('blocosCategoryFilterBar');
       const savedBlocosContainer = document.getElementById('savedBlocosContainer');
 
       const avulsosSummary = document.getElementById('avulsosSummary');
@@ -1755,6 +1858,7 @@
       const selectionFloatingBar = document.getElementById('selectionFloatingBar');
       const btnPlaySelectedOrder = document.getElementById('btnPlaySelectedOrder');
       const btnPlaySelectedRandom = document.getElementById('btnPlaySelectedRandom');
+      const btnAddSelectedToCurrentBlock = document.getElementById('btnAddSelectedToCurrentBlock');
       const btnSaveSelectedAsBlock = document.getElementById('btnSaveSelectedAsBlock');
       const btnClearSelection = document.getElementById('btnClearSelection');
 
@@ -1767,8 +1871,10 @@
 
       const stageHiddenMenuTrigger = document.getElementById('stageHiddenMenuTrigger');
       const nextUpBanner = document.getElementById('nextUpBanner');
+      const nextUpMarquee = document.getElementById('nextUpMarquee');
       const bottomProgressBar = document.getElementById('bottomProgressBar');
       const bottomProgressFill = document.getElementById('bottomProgressFill');
+      const bottomProgressPointer = document.getElementById('bottomProgressPointer');
       const bottomHotzone = document.getElementById('bottomHotzone');
       const floatingControls = document.getElementById('floatingControls');
 
@@ -1798,6 +1904,8 @@
       const drawerSecQueue = document.getElementById('drawerSecQueue');
       const drawerSecSettings = document.getElementById('drawerSecSettings');
       const drawerQueueList = document.getElementById('drawerQueueList');
+      const btnQueueModeSeq = document.getElementById('btnQueueModeSeq');
+      const btnQueueModeMix = document.getElementById('btnQueueModeMix');
 
       const delayBtns = document.querySelectorAll('[data-delay]');
       const btnSettingZoomOut = document.getElementById('btnSettingZoomOut');
@@ -1820,6 +1928,7 @@
       const saveBlockModalForm = document.getElementById('saveBlockModalForm');
       const saveBlockModalTitle = document.getElementById('saveBlockModalTitle');
       const saveBlockModalHint = document.getElementById('saveBlockModalHint');
+      const modalBlockCategorySelect = document.getElementById('modalBlockCategorySelect');
       const modalBlockNameInput = document.getElementById('modalBlockNameInput');
       const btnCancelSaveModal = document.getElementById('btnCancelSaveModal');
 
@@ -2234,6 +2343,7 @@
             if (name) {
               clean[name] = {
                 name,
+                categoria: String(val.categoria || val.category || 'Mistos').trim() || 'Mistos',
                 updatedAt: Number(val.updatedAt) || Date.now(),
                 items: val.items
                   .map((it) => ({
@@ -2749,6 +2859,7 @@
       function returnToSelectionStopped() {
         clearInterTrackTimer();
         cancelCountdown();
+        activeNextUpTitle = '';
         nextUpBanner.classList.remove('visible');
         audio.pause();
         try {
@@ -3255,12 +3366,63 @@
         setBlocosEditLock(!isBlocosEditUnlocked);
       });
 
-      function openSaveBlockModal(titleText, hintText, initialName, itemsToSave) {
+      function hasUnlockedActiveBlock() {
+        return Boolean(isBlocosEditUnlocked && checkedBlocoNames.length === 1);
+      }
+
+      function getAllAvailableBlockCategories(extraCategory = '') {
+        const set = new Set();
+        getAvailableSubfolders().forEach((cat) => set.add(cat));
+        const saved = getSavedBlocos();
+        Object.values(saved).forEach((b) => {
+          const cat = String(b && b.categoria ? b.categoria : '').trim();
+          if (cat && normalizeForSearch(cat) !== 'todos' && normalizeForSearch(cat) !== 'mistos') {
+            set.add(cat);
+          }
+        });
+        const extra = String(extraCategory || '').trim();
+        if (extra && normalizeForSearch(extra) !== 'todos' && normalizeForSearch(extra) !== 'mistos') {
+          set.add(extra);
+        }
+        return Array.from(set).sort((a, b) => a.localeCompare(b, 'pt-BR', { sensitivity: 'base' }));
+      }
+
+      function detectPredominantCategoryForItems(items) {
+        const styles = [];
+        (items || []).forEach((it) => {
+          const lib = findInLibrary(it.key, it.title);
+          const cat = lib && lib.category ? String(lib.category).trim() : '';
+          if (cat && cat !== 'Geral' && cat !== 'Avulsos') {
+            styles.push(cat);
+          }
+        });
+        if (styles.length === 0) return 'Mistos';
+        const distinctNorm = new Set(styles.map((s) => normalizeForSearch(s)));
+        if (distinctNorm.size === 1) {
+          return styles[0];
+        }
+        return 'Mistos';
+      }
+
+      function openSaveBlockModal(titleText, hintText, initialName, itemsToSave, initialCategory = '') {
         modalPendingItems = (itemsToSave || []).map((it) => ({ key: it.key, title: it.title }));
         if (modalPendingItems.length === 0) {
           showToast('Nenhuma música para salvar neste bloco');
           return;
         }
+
+        const detectedCat = initialCategory || detectPredominantCategoryForItems(modalPendingItems);
+        const categories = getAllAvailableBlockCategories(detectedCat);
+
+        modalBlockCategorySelect.innerHTML = '';
+        [...categories, 'Mistos'].forEach((cat) => {
+          const opt = document.createElement('option');
+          opt.value = cat;
+          opt.textContent = cat;
+          modalBlockCategorySelect.appendChild(opt);
+        });
+        modalBlockCategorySelect.value = categories.includes(detectedCat) ? detectedCat : 'Mistos';
+
         saveBlockModalTitle.textContent = titleText;
         saveBlockModalHint.textContent = hintText;
         modalBlockNameInput.value = initialName || '';
@@ -3281,6 +3443,7 @@
       saveBlockModalForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const name = modalBlockNameInput.value.trim();
+        const categoria = String(modalBlockCategorySelect.value || 'Mistos').trim() || 'Mistos';
         if (!name) {
           modalBlockNameInput.focus();
           return;
@@ -3292,12 +3455,13 @@
         const saved = getSavedBlocos();
         saved[name] = {
           name,
+          categoria,
           updatedAt: Date.now(),
           items: modalPendingItems.map((it) => ({ key: it.key, title: it.title }))
         };
         await saveBlocosWithVault(saved, true);
         closeSaveBlockModal();
-        showToast(`Bloco "${name}" salvo (${saved[name].items.length} música(s))`);
+        showToast(`Bloco "${name}" (${categoria}) salvo (${saved[name].items.length} música(s))`);
 
         isBlocosEditUnlocked = false;
         if (activeMainMode === 'blocos') {
@@ -3319,8 +3483,10 @@
           return;
         }
 
+        const keptCategory = String(saved[name].categoria || 'Mistos').trim() || 'Mistos';
         saved[name] = {
           name,
+          categoria: keptCategory,
           updatedAt: Date.now(),
           items: workingBlocoItems.map((it) => ({ key: it.key, title: it.title }))
         };
@@ -3337,14 +3503,19 @@
           showToast('Adicione pelo menos 1 música para salvar');
           return;
         }
+        const saved = getSavedBlocos();
         const suggested = checkedBlocoNames.length === 1
           ? `${checkedBlocoNames[0]} (cópia)`
           : '';
+        const suggestedCat = checkedBlocoNames.length === 1 && saved[checkedBlocoNames[0]]
+          ? (saved[checkedBlocoNames[0]].categoria || '')
+          : '';
         openSaveBlockModal(
           'Salvar como Novo Bloco',
-          'Defina o nome do novo bloco mantendo a ordem atual:',
+          'Escolha a categoria e defina o nome completo do novo bloco:',
           suggested,
-          workingBlocoItems
+          workingBlocoItems,
+          suggestedCat
         );
       });
 
@@ -3446,25 +3617,50 @@
 
         btnPlaySelectedOrder.textContent = `▶ Tocar na Ordem (${count})`;
         btnPlaySelectedRandom.textContent = `🔀 Tocar Aleatório (${count})`;
+
+        const editingUnlocked = hasUnlockedActiveBlock();
+        btnAddSelectedToCurrentBlock.style.display = editingUnlocked ? 'inline-flex' : 'none';
+        btnSaveSelectedAsBlock.style.display = editingUnlocked ? 'none' : 'inline-flex';
       }
 
       btnPlaySelectedOrder.addEventListener('click', () => {
         const songs = selectedOrderKeys.map((k) => libraryMap.get(k)).filter(Boolean);
         if (songs.length === 0) return;
-        startQueueAndOpenStage(songs, 0);
+        startQueueAndOpenStage(songs, 0, true, 'sequencial');
       });
 
       btnPlaySelectedRandom.addEventListener('click', () => {
         const songs = selectedOrderKeys.map((k) => libraryMap.get(k)).filter(Boolean);
         if (songs.length === 0) return;
-        startQueueAndOpenStage(shuffleArray(songs), 0);
+        startQueueAndOpenStage(songs, 0, true, 'mesclado');
+      });
+
+      btnAddSelectedToCurrentBlock.addEventListener('click', () => {
+        if (!hasUnlockedActiveBlock()) return;
+        const activeBlockName = checkedBlocoNames[0];
+        const songs = selectedOrderKeys.map((k) => libraryMap.get(k)).filter(Boolean);
+        if (songs.length === 0) return;
+
+        songs.forEach((song) => {
+          workingBlocoItems.push({
+            uid: createUid(),
+            key: song.key,
+            title: song.title,
+            sourceBloco: activeBlockName
+          });
+        });
+
+        selectedOrderKeys = [];
+        renderMainScreen();
+        showToast(`${songs.length} música(s) adicionada(s) ao bloco "${activeBlockName}". Clique em "Salvar Alterações" na aba Blocos.`);
       });
 
       btnSaveSelectedAsBlock.addEventListener('click', () => {
+        if (hasUnlockedActiveBlock()) return;
         const songs = selectedOrderKeys.map((k) => libraryMap.get(k)).filter(Boolean);
         if (songs.length === 0) return;
         openSaveBlockModal(
-          'Salvar Seleção como Bloco',
+          'Salvar como novo bloco',
           `Salvando ${songs.length} música(s) na ordem numerada (1, 2, 3...):`,
           '',
           songs
@@ -3521,10 +3717,6 @@
         ctxBlocos.style.display = mode === 'blocos' ? 'block' : 'none';
         ctxAvulsos.style.display = mode === 'avulsos' ? 'block' : 'none';
 
-        isBlocosEditUnlocked = false;
-        if (mode === 'blocos') {
-          rebuildWorkingBlocoItems();
-        }
         renderMainScreen();
       }
 
@@ -3550,19 +3742,19 @@
         if (selectedOrderKeys.length > 0) {
           const selectedSongs = selectedOrderKeys.map((k) => libraryMap.get(k)).filter(Boolean);
           if (selectedSongs.length > 0) {
-            startQueueAndOpenStage(selectedSongs, 0, false);
+            startQueueAndOpenStage(selectedSongs, 0, false, 'sequencial');
             return;
           }
         }
 
         if (activeMainMode === 'blocos' && workingBlocoItems.length > 0) {
-          startQueueAndOpenStage(workingBlocoItems, 0, false);
+          startQueueAndOpenStage(workingBlocoItems, 0, false, 'sequencial');
           return;
         }
 
         const visible = getVisibleFolderOrAvulsoSongs();
         if (visible.length > 0) {
-          startQueueAndOpenStage(visible, 0, false);
+          startQueueAndOpenStage(visible, 0, false, 'sequencial');
           return;
         }
 
@@ -3607,6 +3799,29 @@
         });
       }
 
+      function renderBlocosCategoryFilterBar() {
+        const categories = getAllAvailableBlockCategories();
+        const filterOptions = ['Todos', ...categories, 'Mistos'];
+        if (!filterOptions.some((c) => normalizeForSearch(c) === normalizeForSearch(selectedBlocoCategory))) {
+          selectedBlocoCategory = 'Todos';
+        }
+
+        blocosCategoryFilterBar.style.display = 'flex';
+        blocosCategoryFilterBar.innerHTML = '';
+
+        filterOptions.forEach((cat) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'filter-btn' + (normalizeForSearch(selectedBlocoCategory) === normalizeForSearch(cat) ? ' active' : '');
+          btn.textContent = cat;
+          btn.addEventListener('click', () => {
+            selectedBlocoCategory = cat;
+            renderMainScreen();
+          });
+          blocosCategoryFilterBar.appendChild(btn);
+        });
+      }
+
       function updateLockButtonsUI() {
         const label = isBlocosEditUnlocked ? '🔓 Bloquear Edição' : '🔒 Desbloquear para Editar';
         btnToggleBlocosLockTop.textContent = label;
@@ -3618,24 +3833,40 @@
 
       function renderSavedBlocosSection() {
         const saved = getSavedBlocos();
-        const entries = Object.values(saved).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-        blocosCountLabel.textContent = `(${entries.length})`;
-        btnToggleBlocosLockTop.style.display = entries.length > 0 ? 'inline-flex' : 'none';
+        const allEntries = Object.values(saved).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        blocosCountLabel.textContent = `(${allEntries.length})`;
+        btnToggleBlocosLockTop.style.display = allEntries.length > 0 ? 'inline-flex' : 'none';
         updateLockButtonsUI();
+        renderBlocosCategoryFilterBar();
 
-        if (entries.length === 0) {
+        if (allEntries.length === 0) {
           savedBlocosContainer.innerHTML = `
             <div class="empty-state" style="padding:24px 16px;">
               <h3>Nenhum bloco salvo</h3>
-              <p>Em <strong>📂 Repertório</strong> ou <strong>📄 Avulsos</strong>, marque as caixinhas das músicas (1, 2, 3...) e toque em <strong>💾 Salvar como Bloco</strong>.</p>
+              <p>Em <strong>📂 Repertório</strong> ou <strong>📄 Avulsos</strong>, marque as caixinhas das músicas (1, 2, 3...) e toque em <strong>Salvar como novo bloco</strong>.</p>
+            </div>
+          `;
+          return;
+        }
+
+        const filteredEntries = normalizeForSearch(selectedBlocoCategory) === 'todos'
+          ? allEntries
+          : allEntries.filter((b) => normalizeForSearch(b.categoria || 'Mistos') === normalizeForSearch(selectedBlocoCategory));
+
+        if (filteredEntries.length === 0) {
+          savedBlocosContainer.innerHTML = `
+            <div class="empty-state" style="padding:24px 16px;">
+              <h3>Nenhum bloco na categoria "${escapeHtml(selectedBlocoCategory)}"</h3>
+              <p>Selecione outro filtro acima ou crie um novo bloco nesta categoria.</p>
             </div>
           `;
           return;
         }
 
         savedBlocosContainer.innerHTML = '';
-        entries.forEach((bloco) => {
+        filteredEntries.forEach((bloco) => {
           const items = Array.isArray(bloco.items) ? bloco.items : [];
+          const blocoCat = bloco.categoria || 'Mistos';
           const isChecked = checkedBlocoNames.includes(bloco.name);
           const isPreviewOpen = expandedPreviewBlocos.has(bloco.name);
           const isConfirmingDelete = pendingDeleteBlocoName === bloco.name;
@@ -3660,16 +3891,26 @@
 
           card.innerHTML = `
             <div class="block-card-row">
-              <div class="block-select-area" title="Marcar para somar na lista abaixo">
+              <div class="block-select-area" title="Marcar para editar ou somar na lista abaixo">
                 <button class="big-check-btn ${isChecked ? 'accent-checked' : ''}" type="button" aria-pressed="${isChecked}" aria-label="Selecionar bloco ${escapeHtml(bloco.name)}">
                   ${isChecked ? '✓' : ''}
                 </button>
                 <div class="song-info">
                   <div class="song-title">${isBlocosEditUnlocked ? '🔓 ' : '🔒 '}${escapeHtml(bloco.name)}</div>
-                  <div class="song-meta tabular">${escapeHtml(formatTotalMinutesSummary(items))}</div>
+                  <div class="song-meta tabular">
+                    <span>${escapeHtml(blocoCat)}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>${escapeHtml(formatTotalMinutesSummary(items))}</span>
+                  </div>
                 </div>
               </div>
               <div class="toolbar-actions" style="flex-shrink:0;">
+                <button class="btn-primary btn-load-bloco" type="button" style="min-height:42px; padding:0 12px; font-size:13px;" title="Limpar fila do palco e carregar apenas este bloco">
+                  Carregar
+                </button>
+                <button class="btn-success btn-append-bloco" type="button" style="min-height:42px; padding:0 12px; font-size:13px;" title="Adicionar músicas deste bloco ao final da fila ativa do palco">
+                  Anexar
+                </button>
                 <button class="btn-secondary btn-toggle-preview" type="button" style="min-height:42px; min-width:44px; padding:0 12px;" title="Ver prévia das músicas">
                   ${isPreviewOpen ? '▲' : '▼'}
                 </button>
@@ -3691,6 +3932,16 @@
             isBlocosEditUnlocked = false;
             rebuildWorkingBlocoItems();
             renderMainScreen();
+          });
+
+          card.querySelector('.btn-load-bloco').addEventListener('click', (e) => {
+            e.stopPropagation();
+            carregarBlocoNaFilaDoPalco(bloco);
+          });
+
+          card.querySelector('.btn-append-bloco').addEventListener('click', (e) => {
+            e.stopPropagation();
+            anexarBlocoNaFilaDoPalco(bloco);
           });
 
           card.querySelector('.btn-toggle-preview').addEventListener('click', (e) => {
@@ -3991,27 +4242,27 @@
       btnPlayAllVisible.addEventListener('click', () => {
         if (activeMainMode === 'blocos') {
           if (workingBlocoItems.length === 0) return;
-          startQueueAndOpenStage(workingBlocoItems, 0, true);
+          startQueueAndOpenStage(workingBlocoItems, 0, true, 'sequencial');
         } else {
           const visible = getVisibleFolderOrAvulsoSongs();
           if (visible.length === 0) return;
-          startQueueAndOpenStage(visible, 0, true);
+          startQueueAndOpenStage(visible, 0, true, 'sequencial');
         }
       });
 
       btnShuffleVisible.addEventListener('click', () => {
         if (activeMainMode === 'blocos') {
           if (workingBlocoItems.length === 0) return;
-          startQueueAndOpenStage(shuffleArray(workingBlocoItems), 0, true);
+          startQueueAndOpenStage(workingBlocoItems, 0, true, 'mesclado');
         } else {
           const visible = getVisibleFolderOrAvulsoSongs();
           if (visible.length === 0) return;
-          startQueueAndOpenStage(shuffleArray(visible), 0, true);
+          startQueueAndOpenStage(visible, 0, true, 'mesclado');
         }
       });
 
       // ==========================================================
-      // FILA ATUAL & REPRODUÇÃO NO PALCO
+      // FILA ATUAL & REPRODUÇÃO NO PALCO (CARREGAR / ANEXAR / SEQUENCIAL / MESCLADO)
       // ==========================================================
       function buildPlayItemFromSong(songOrItem) {
         const lib = findInLibrary(songOrItem.key, songOrItem.title);
@@ -4029,9 +4280,162 @@
         };
       }
 
+      function getUniqueTrackIdentity(item) {
+        return item.key || normalizeForSearch(item.title) || item.uid;
+      }
+
+      function deduplicatePlayItems(items) {
+        const seen = new Set();
+        const unique = [];
+        (items || []).forEach((it) => {
+          const id = getUniqueTrackIdentity(it);
+          if (!seen.has(id)) {
+            seen.add(id);
+            unique.push(it);
+          }
+        });
+        return unique;
+      }
+
+      function updatePlayerTopButtonUI() {
+        modeBtnPlayer.textContent = filaAtual.length > 0
+          ? `🎵 Player (${filaAtual.length})`
+          : '🎵 Player';
+      }
+
+      function updateQueueModeSwitchUI() {
+        const isSeq = stageQueuePlayMode === 'sequencial';
+        btnQueueModeSeq.classList.toggle('active', isSeq);
+        btnQueueModeMix.classList.toggle('active', !isSeq);
+        updatePlayerTopButtonUI();
+      }
+
+      function rebuildMixedQueueKeepingCurrent(baseItems, currentItem) {
+        const uniquePool = deduplicatePlayItems(baseItems);
+        if (!currentItem) {
+          return shuffleArray(uniquePool);
+        }
+        const currIdentity = getUniqueTrackIdentity(currentItem);
+        const remaining = uniquePool.filter((it) => getUniqueTrackIdentity(it) !== currIdentity);
+        return [currentItem, ...shuffleArray(remaining)];
+      }
+
+      function setStageQueuePlayMode(mode) {
+        const targetMode = mode === 'mesclado' ? 'mesclado' : 'sequencial';
+        stageQueuePlayMode = targetMode;
+        updateQueueModeSwitchUI();
+
+        if (filaSequencialBase.length === 0 && filaAtual.length > 0) {
+          filaSequencialBase = filaAtual.slice();
+        }
+
+        if (filaSequencialBase.length === 0) {
+          renderStageQueueDrawer();
+          return;
+        }
+
+        const currentItem = (currentIndex >= 0 && currentIndex < filaAtual.length) ? filaAtual[currentIndex] : null;
+        if (targetMode === 'mesclado') {
+          filaAtual = rebuildMixedQueueKeepingCurrent(filaSequencialBase, currentItem);
+          currentIndex = currentItem ? 0 : (filaAtual.length > 0 ? 0 : -1);
+        } else {
+          filaAtual = filaSequencialBase.slice();
+          if (currentItem) {
+            let foundIdx = filaAtual.findIndex((it) => it.uid === currentItem.uid);
+            if (foundIdx === -1) {
+              const currId = getUniqueTrackIdentity(currentItem);
+              foundIdx = filaAtual.findIndex((it) => getUniqueTrackIdentity(it) === currId);
+            }
+            currentIndex = foundIdx >= 0 ? foundIdx : (filaAtual.length > 0 ? 0 : -1);
+          } else {
+            currentIndex = filaAtual.length > 0 ? 0 : -1;
+          }
+        }
+
+        if (currentIndex >= 0 && filaAtual[currentIndex]) {
+          stageTrackName.textContent = `Música ${currentIndex + 1} de ${filaAtual.length} · ${filaAtual[currentIndex].title}`;
+        }
+        updateStageControlsState();
+        updateProgressUI();
+        renderStageQueueDrawer();
+        if (activeScreen === 'main') renderMainScreen();
+      }
+
+      function carregarBlocoNaFilaDoPalco(bloco) {
+        const raw = Array.isArray(bloco && bloco.items) ? bloco.items : [];
+        if (raw.length === 0) {
+          showToast(`O bloco "${bloco.name}" está vazio`);
+          return;
+        }
+
+        clearInterTrackTimer();
+        cancelCountdown();
+        activeNextUpTitle = '';
+        nextUpBanner.classList.remove('visible');
+        audio.pause();
+        audio.removeAttribute('src');
+        audio.load();
+        clearStageViewers();
+        currentStageMode = 'empty';
+
+        filaSequencialBase = raw.map((it) => buildPlayItemFromSong({ key: it.key, title: it.title }));
+        filaAtual = stageQueuePlayMode === 'mesclado'
+          ? deduplicatePlayItems(shuffleArray(filaSequencialBase))
+          : filaSequencialBase.slice();
+        currentIndex = filaAtual.length > 0 ? 0 : -1;
+
+        updatePlayPauseUI(false);
+        updateStageControlsState();
+        updateQueueModeSwitchUI();
+        renderStageQueueDrawer();
+        renderMainScreen();
+        showToast(`Fila carregada: "${bloco.name}" (${filaAtual.length} música(s)). Toque em "🎵 Player" ou "Anexar".`);
+      }
+
+      function anexarBlocoNaFilaDoPalco(bloco) {
+        const raw = Array.isArray(bloco && bloco.items) ? bloco.items : [];
+        if (raw.length === 0) {
+          showToast(`O bloco "${bloco.name}" está vazio`);
+          return;
+        }
+
+        const newItems = raw.map((it) => buildPlayItemFromSong({ key: it.key, title: it.title }));
+        filaSequencialBase = filaSequencialBase.concat(newItems);
+
+        if (filaAtual.length === 0) {
+          filaAtual = stageQueuePlayMode === 'mesclado'
+            ? deduplicatePlayItems(shuffleArray(filaSequencialBase))
+            : filaSequencialBase.slice();
+          currentIndex = filaAtual.length > 0 ? 0 : -1;
+        } else if (stageQueuePlayMode === 'mesclado') {
+          const currentItem = (currentIndex >= 0 && currentIndex < filaAtual.length) ? filaAtual[currentIndex] : null;
+          filaAtual = rebuildMixedQueueKeepingCurrent(filaSequencialBase, currentItem);
+          currentIndex = currentItem ? 0 : (filaAtual.length > 0 ? 0 : -1);
+        } else {
+          filaAtual = filaAtual.concat(newItems);
+        }
+
+        if (currentIndex >= 0 && filaAtual[currentIndex]) {
+          stageTrackName.textContent = `Música ${currentIndex + 1} de ${filaAtual.length} · ${filaAtual[currentIndex].title}`;
+        }
+
+        updateStageControlsState();
+        updateQueueModeSwitchUI();
+        renderStageQueueDrawer();
+        renderMainScreen();
+        showToast(`+${newItems.length} música(s) de "${bloco.name}" anexada(s) à fila (${filaAtual.length} no total)`);
+      }
+
       function refreshPlayQueueFromLibrary() {
-        if (filaAtual.length === 0) return;
+        if (filaSequencialBase.length > 0) {
+          filaSequencialBase = filaSequencialBase.map((item) => buildPlayItemFromSong(item));
+        }
+        if (filaAtual.length === 0) {
+          updatePlayerTopButtonUI();
+          return;
+        }
         filaAtual = filaAtual.map((item) => buildPlayItemFromSong(item));
+        updatePlayerTopButtonUI();
 
         if (currentIndex >= 0 && currentIndex < filaAtual.length) {
           const currentItem = filaAtual[currentIndex];
@@ -4047,12 +4451,23 @@
         }
       }
 
-      function startQueueAndOpenStage(rawItems, startIndex = 0, autoPlay = true) {
+      function startQueueAndOpenStage(rawItems, startIndex = 0, autoPlay = true, mode = 'sequencial') {
         if (!rawItems || rawItems.length === 0) return;
-        filaAtual = rawItems.map((it) => buildPlayItemFromSong(it));
-        const safeIdx = Math.max(0, Math.min(startIndex, filaAtual.length - 1));
+        const base = rawItems.map((it) => buildPlayItemFromSong(it));
+        filaSequencialBase = base.slice();
+        stageQueuePlayMode = mode === 'mesclado' ? 'mesclado' : 'sequencial';
+
+        let targetIdx = Math.max(0, Math.min(startIndex, base.length - 1));
+        if (stageQueuePlayMode === 'mesclado') {
+          filaAtual = deduplicatePlayItems(shuffleArray(base));
+          targetIdx = 0;
+        } else {
+          filaAtual = base.slice();
+        }
+
+        updateQueueModeSwitchUI();
         switchToScreen('palco');
-        tocarMusicaDaFila(safeIdx, autoPlay);
+        tocarMusicaDaFila(targetIdx, autoPlay);
       }
 
       function clearInterTrackTimer() {
@@ -4326,6 +4741,7 @@
       function tocarMusicaDaFila(index, autoPlay = true) {
         clearInterTrackTimer();
         cancelCountdown();
+        activeNextUpTitle = '';
         nextUpBanner.classList.remove('visible');
         resetPdfScrollToTopLeft();
 
@@ -4378,6 +4794,7 @@
         timeCurrent.textContent = '00:00';
         timeTotal.textContent = '00:00';
         bottomProgressFill.style.width = '0%';
+        bottomProgressPointer.style.left = '0%';
         updatePlayPauseUI(Boolean(autoPlay && item.mp3Url));
         updateStageControlsState();
         renderStageQueueDrawer();
@@ -4405,15 +4822,23 @@
       function updateNextUpBanner(duration, current) {
         const hasNext = currentIndex >= 0 && currentIndex + 1 < filaAtual.length;
         if (!hasNext || !isFinite(duration) || duration <= 0) {
+          activeNextUpTitle = '';
           nextUpBanner.classList.remove('visible');
           return;
         }
         const remaining = duration - current;
         if (remaining <= 10 && remaining > 0) {
-          const nextTitle = filaAtual[currentIndex + 1].title;
-          nextUpBanner.textContent = `⏭ A seguir: ${nextTitle}`;
+          const upperTitle = String(filaAtual[currentIndex + 1].title || '').toLocaleUpperCase('pt-BR');
+          if (activeNextUpTitle !== upperTitle || !nextUpBanner.classList.contains('visible')) {
+            activeNextUpTitle = upperTitle;
+            nextUpMarquee.textContent = upperTitle;
+            nextUpMarquee.style.animation = 'none';
+            void nextUpMarquee.offsetWidth;
+            nextUpMarquee.style.animation = '';
+          }
           nextUpBanner.classList.add('visible');
         } else {
+          activeNextUpTitle = '';
           nextUpBanner.classList.remove('visible');
         }
       }
@@ -4425,11 +4850,13 @@
 
         if (isFinite(duration) && duration > 0) {
           const pct = Math.max(0, Math.min(100, (current / duration) * 100));
+          const pctStr = pct.toFixed(2) + '%';
           seekBar.max = String(duration);
           seekBar.value = String(current);
           timeCurrent.textContent = formatTime(current);
           timeTotal.textContent = formatTime(duration);
-          bottomProgressFill.style.width = pct.toFixed(2) + '%';
+          bottomProgressFill.style.width = pctStr;
+          bottomProgressPointer.style.left = pctStr;
           updateNextUpBanner(duration, current);
         } else {
           seekBar.max = '100';
@@ -4437,6 +4864,8 @@
           timeCurrent.textContent = '00:00';
           timeTotal.textContent = '00:00';
           bottomProgressFill.style.width = '0%';
+          bottomProgressPointer.style.left = '0%';
+          activeNextUpTitle = '';
           nextUpBanner.classList.remove('visible');
         }
       }
@@ -4487,6 +4916,7 @@
       // TRANSIÇÃO AUTOMÁTICA COM SELETOR ÚNICO (Desativado (0s) | 1s | 2s | 3s)
       audio.onended = function () {
         updatePlayPauseUI(false);
+        activeNextUpTitle = '';
         nextUpBanner.classList.remove('visible');
 
         if (currentIndex + 1 < filaAtual.length) {
@@ -4615,8 +5045,10 @@
         isSeeking = true;
         const val = Number(seekBar.value);
         const max = Number(seekBar.max) || 100;
+        const pctStr = Math.max(0, Math.min(100, (val / max) * 100)).toFixed(2) + '%';
         timeCurrent.textContent = formatTime(val);
-        bottomProgressFill.style.width = Math.max(0, Math.min(100, (val / max) * 100)).toFixed(2) + '%';
+        bottomProgressFill.style.width = pctStr;
+        bottomProgressPointer.style.left = pctStr;
       });
 
       seekBar.addEventListener('change', () => {
@@ -4700,6 +5132,7 @@
       }
 
       function renderStageQueueDrawer() {
+        updateQueueModeSwitchUI();
         drawerQueueCount.textContent = `(${filaAtual.length})`;
         if (filaAtual.length === 0) {
           drawerQueueList.innerHTML = '<div class="meta-line">Nenhuma música na fila atual.</div>';
@@ -4723,6 +5156,9 @@
           drawerQueueList.appendChild(btn);
         });
       }
+
+      btnQueueModeSeq.addEventListener('click', () => setStageQueuePlayMode('sequencial'));
+      btnQueueModeMix.addEventListener('click', () => setStageQueuePlayMode('mesclado'));
 
       stageHiddenMenuTrigger.addEventListener('click', () => {
         openStageDrawer('queue');
@@ -4910,7 +5346,9 @@
         syncThemeAndSettingsUI();
         applyZoomUI();
         setStageControlsCollapsed(true);
+        rebuildWorkingBlocoItems();
         setMainMode('pasta');
+        updateQueueModeSwitchUI();
         registerOfflineSupport();
 
         if (getCapacitorFilesystem()) {
