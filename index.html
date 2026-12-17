@@ -1415,6 +1415,9 @@
                   <div id="pastaSummary" class="meta-line tabular">Nenhuma música carregada</div>
                 </div>
                 <div class="toolbar-actions">
+                  <button id="btnChooseElectronFolder" class="btn-primary" type="button" style="display:none;">
+                    📂 Escolher Pasta Repertório
+                  </button>
                   <button id="btnReconnectFolder" class="btn-success" type="button" style="display:none;">
                     🔄 Reconectar Pasta
                   </button>
@@ -1729,6 +1732,7 @@
       const STORAGE_BLOCOS_KEY = 'palco_cifras_blocos_v1';
       const STORAGE_BACKUPS_KEY = 'palco_cifras_blocos_backups_v1';
       const STORAGE_PREFS_KEY = 'palco_cifras_prefs_v3';
+      const STORAGE_ELECTRON_DIR_KEY = 'palco_cifras_electron_repertorio_path_v1';
       const IDB_NAME = 'palco_cifras_db_v1';
       const IDB_STORE = 'handles';
       const IDB_DIR_KEY = 'repertorio_dir';
@@ -1736,12 +1740,14 @@
       const OFFLINE_LOCAL_ASSETS = ['./pdf.min.js', './pdf.worker.min.js'];
       const MAX_BACKUP_VERSIONS = 5;
 
-      /** @type {Map<string, { key: string, title: string, category: string, source: 'folder' | 'avulso', mp3Url: string | null, pdfUrl: string | null, pdfFile: File | null, pdfRelPath: string | null, pdfUri: string | null, pdfCapacitorDir: string | null, pdfProbeFailed: boolean, mp3Name: string | null, pdfName: string | null, duration: number | null }>} */
+      /** @type {Map<string, { key: string, title: string, category: string, source: 'folder' | 'avulso', mp3Url: string | null, mp3Path: string | null, pdfUrl: string | null, pdfFile: File | null, pdfPath: string | null, pdfRelPath: string | null, pdfUri: string | null, pdfCapacitorDir: string | null, pdfProbeFailed: boolean, mp3Name: string | null, pdfName: string | null, duration: number | null }>} */
       const libraryMap = new Map();
       let libraryList = [];
       let savedDirHandle = null;
       let activeCapacitorRepertorioRoot = 'Repertório';
       let isScanningFolder = false;
+      const pendingElectronAudioLoads = new Map();
+      let audioLoadToken = 0;
 
       // Navegação e Filtros da Tela Principal
       let activeScreen = 'main'; // 'main' | 'palco'
@@ -1770,9 +1776,9 @@
       let modalPendingItems = [];
 
       // Fila Atual & Reprodução no Palco
-      /** @type {Array<{ uid: string, key: string, title: string, mp3Url: string | null, pdfFile: File | null, pdfUrl: string | null, pdfRelPath: string | null, pdfUri: string | null, pdfCapacitorDir: string | null, pdfProbeFailed: boolean }>} */
+      /** @type {Array<{ uid: string, key: string, title: string, mp3Url: string | null, mp3Path: string | null, pdfFile: File | null, pdfUrl: string | null, pdfPath: string | null, pdfRelPath: string | null, pdfUri: string | null, pdfCapacitorDir: string | null, pdfProbeFailed: boolean }>} */
       let filaAtual = [];
-      /** @type {Array<{ uid: string, key: string, title: string, mp3Url: string | null, pdfFile: File | null, pdfUrl: string | null, pdfRelPath: string | null, pdfUri: string | null, pdfCapacitorDir: string | null, pdfProbeFailed: boolean }>} */
+      /** @type {Array<{ uid: string, key: string, title: string, mp3Url: string | null, mp3Path: string | null, pdfFile: File | null, pdfUrl: string | null, pdfPath: string | null, pdfRelPath: string | null, pdfUri: string | null, pdfCapacitorDir: string | null, pdfProbeFailed: boolean }>} */
       let filaSequencialBase = [];
       let stageQueuePlayMode = 'sequencial'; // 'sequencial' | 'mesclado'
       let currentIndex = -1;
@@ -1830,6 +1836,7 @@
       const ctxAvulsos = document.getElementById('ctxAvulsos');
 
       const pastaSummary = document.getElementById('pastaSummary');
+      const btnChooseElectronFolder = document.getElementById('btnChooseElectronFolder');
       const btnReconnectFolder = document.getElementById('btnReconnectFolder');
       const subfolderFilterBar = document.getElementById('subfolderFilterBar');
 
@@ -2042,14 +2049,14 @@
           song && (
             song.pdfFile ||
             song.pdfUrl ||
-            ((song.pdfRelPath || song.pdfUri) && !song.pdfProbeFailed)
+            ((song.pdfRelPath || song.pdfUri || song.pdfPath) && !song.pdfProbeFailed)
           )
         );
       }
 
       function getPairingLabel(song) {
         if (!song) return { text: 'Arquivo não carregado', cls: 'status-warn' };
-        const hasAudio = Boolean(song.mp3Url);
+        const hasAudio = Boolean(song.mp3Url || song.mp3Path);
         const hasPdf = hasCifra(song);
         if (hasAudio && hasPdf) return { text: 'MP3 + PDF', cls: 'status-ready' };
         if (hasAudio) return { text: 'Apenas MP3', cls: 'status-warn' };
@@ -2171,8 +2178,132 @@
       }
 
       // ==========================================================
-      // CAPACITOR FILESYSTEM + FALLBACK GARANTIDO PARA .PDF
+      // PONTE HÍBRIDA WINDOWS DESKTOP (ELECTRON) & ANDROID (CAPACITOR)
       // ==========================================================
+      function getElectronAPI() {
+        return (window.electronAPI && typeof window.electronAPI === 'object')
+          ? window.electronAPI
+          : null;
+      }
+
+      function getElectronSavedFolderPath() {
+        try {
+          return localStorage.getItem(STORAGE_ELECTRON_DIR_KEY) || '';
+        } catch (e) {
+          return '';
+        }
+      }
+
+      function setElectronSavedFolderPath(folderPath) {
+        try {
+          if (folderPath) {
+            localStorage.setItem(STORAGE_ELECTRON_DIR_KEY, folderPath);
+          } else {
+            localStorage.removeItem(STORAGE_ELECTRON_DIR_KEY);
+          }
+        } catch (e) {}
+      }
+
+      function joinElectronPath(base, ...parts) {
+        const useBackslash = String(base || '').includes('\\');
+        const sep = useBackslash ? '\\' : '/';
+        let result = String(base || '').replace(/[\\/]+$/, '');
+        for (const part of parts) {
+          const cleanPart = String(part || '').replace(/^[\\/]+|[\\/]+$/g, '');
+          if (cleanPart) {
+            result = result ? `${result}${sep}${cleanPart}` : cleanPart;
+          }
+        }
+        return result;
+      }
+
+      function normalizeElectronDirEntries(rawRes) {
+        if (Array.isArray(rawRes)) return rawRes;
+        if (rawRes && Array.isArray(rawRes.files)) return rawRes.files;
+        if (rawRes && Array.isArray(rawRes.entries)) return rawRes.entries;
+        return [];
+      }
+
+      async function decodeBase64PayloadToUint8Array(payload) {
+        const raw = (payload && typeof payload === 'object' && !(payload instanceof Blob) && !(payload instanceof ArrayBuffer) && !(payload instanceof Uint8Array))
+          ? payload.data
+          : payload;
+
+        if (raw == null) {
+          throw new Error('Conteúdo base64 vazio ao ler arquivo');
+        }
+        if (raw instanceof Uint8Array) {
+          return raw;
+        }
+        if (raw instanceof Blob) {
+          return new Uint8Array(await raw.arrayBuffer());
+        }
+        if (raw instanceof ArrayBuffer) {
+          return new Uint8Array(raw);
+        }
+        let base64 = String(raw).trim();
+        const commaIdx = base64.indexOf(',');
+        if (base64.startsWith('data:') && commaIdx !== -1) {
+          base64 = base64.slice(commaIdx + 1);
+        }
+        base64 = base64.replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/');
+        const binaryString = atob(base64);
+        const len = binaryString.length;
+        const uint8Array = new Uint8Array(len);
+        for (let i = 0; i < len; i++) {
+          uint8Array[i] = binaryString.charCodeAt(i);
+        }
+        return uint8Array;
+      }
+
+      async function readElectronTextViaBase64(filePath) {
+        const electronAPI = getElectronAPI();
+        if (!electronAPI) throw new Error('Electron API indisponível');
+        const res = await electronAPI.readFileBase64(filePath);
+        const bytes = await decodeBase64PayloadToUint8Array(res);
+        return new TextDecoder('utf-8').decode(bytes);
+      }
+
+      async function ensureElectronMp3Url(itemOrEntry) {
+        if (!itemOrEntry) return null;
+        if (itemOrEntry.mp3Url) return itemOrEntry.mp3Url;
+        const electronAPI = getElectronAPI();
+        const mp3Path = itemOrEntry.mp3Path;
+        if (!electronAPI || !mp3Path) return null;
+
+        const lib = findInLibrary(itemOrEntry.key, itemOrEntry.title);
+        if (lib && lib.mp3Url) {
+          itemOrEntry.mp3Url = lib.mp3Url;
+          return lib.mp3Url;
+        }
+
+        if (pendingElectronAudioLoads.has(mp3Path)) {
+          const sharedUrl = await pendingElectronAudioLoads.get(mp3Path);
+          if (sharedUrl) itemOrEntry.mp3Url = sharedUrl;
+          return sharedUrl;
+        }
+
+        const loadPromise = (async () => {
+          const rawBase64 = await electronAPI.readFileBase64(mp3Path);
+          const bytes = await decodeBase64PayloadToUint8Array(rawBase64);
+          const blob = new Blob([bytes], { type: 'audio/mpeg' });
+          const objectUrl = URL.createObjectURL(blob);
+          if (lib) {
+            if (lib.mp3Url && lib.mp3Url.startsWith('blob:')) {
+              try { URL.revokeObjectURL(lib.mp3Url); } catch (e) {}
+            }
+            lib.mp3Url = objectUrl;
+          }
+          itemOrEntry.mp3Url = objectUrl;
+          return objectUrl;
+        })().finally(() => {
+          pendingElectronAudioLoads.delete(mp3Path);
+        });
+
+        pendingElectronAudioLoads.set(mp3Path, loadPromise);
+        return await loadPromise;
+      }
+
       function getCapacitorFilesystem() {
         return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem)
           ? window.Capacitor.Plugins.Filesystem
@@ -2212,25 +2343,7 @@
         if (!result || result.data == null) {
           throw new Error('result.data vazio ao ler arquivo no Capacitor');
         }
-        if (result.data instanceof Blob) {
-          return new Uint8Array(await result.data.arrayBuffer());
-        }
-        if (result.data instanceof ArrayBuffer) {
-          return new Uint8Array(result.data);
-        }
-        let base64 = String(result.data).trim();
-        const commaIdx = base64.indexOf(',');
-        if (base64.startsWith('data:') && commaIdx !== -1) {
-          base64 = base64.slice(commaIdx + 1);
-        }
-        base64 = base64.replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/');
-        const binaryString = atob(base64);
-        const len = binaryString.length;
-        const uint8Array = new Uint8Array(len);
-        for (let i = 0; i < len; i++) {
-          uint8Array[i] = binaryString.charCodeAt(i);
-        }
-        return uint8Array;
+        return decodeBase64PayloadToUint8Array(result);
       }
 
       function toggleRepertorioAccent(relPath) {
@@ -2407,6 +2520,23 @@
       }
 
       async function writeCapacitorBackupAndPrune(previousBlocos) {
+        const electronAPI = getElectronAPI();
+        if (electronAPI) {
+          const winRoot = getElectronSavedFolderPath();
+          if (!winRoot || !previousBlocos || Object.keys(previousBlocos).length === 0) return;
+          try {
+            const now = new Date();
+            const fileName = formatBackupFileName(now);
+            const payload = JSON.stringify({
+              version: 2,
+              createdAt: now.toISOString(),
+              blocos: previousBlocos
+            }, null, 2);
+            await electronAPI.writeTextFile(joinElectronPath(winRoot, '.backups', fileName), payload);
+          } catch (e) {}
+          return;
+        }
+
         const fsPlugin = getCapacitorFilesystem();
         if (!fsPlugin || !previousBlocos || Object.keys(previousBlocos).length === 0) return;
 
@@ -2449,6 +2579,23 @@
       }
 
       async function writeBlocosActiveFileToCapacitor(data) {
+        const electronAPI = getElectronAPI();
+        if (electronAPI) {
+          const winRoot = getElectronSavedFolderPath();
+          if (!winRoot) return false;
+          try {
+            const payload = JSON.stringify({
+              version: 2,
+              updatedAt: new Date().toISOString(),
+              blocos: data
+            }, null, 2);
+            await electronAPI.writeTextFile(joinElectronPath(winRoot, 'blocos_ativos.json'), payload);
+            return true;
+          } catch (e) {
+            return false;
+          }
+        }
+
         const fsPlugin = getCapacitorFilesystem();
         if (!fsPlugin) return false;
         const externalDir = getCapacitorExternalStorageDir();
@@ -2492,33 +2639,51 @@
       }
 
       async function syncBlocosWithVaultOnStartup() {
+        const electronAPI = getElectronAPI();
         const fsPlugin = getCapacitorFilesystem();
-        if (!fsPlugin) {
+        if (!electronAPI && !fsPlugin) {
           await refreshBackupStatusUI();
           return;
         }
 
-        const externalDir = getCapacitorExternalStorageDir();
-        const encoding = getCapacitorUtf8Encoding();
-        const roots = getRepertorioRootCandidates();
-
         let vaultData = null;
-        for (const root of roots) {
+        if (electronAPI) {
+          const winRoot = getElectronSavedFolderPath();
+          if (!winRoot) {
+            await refreshBackupStatusUI();
+            return;
+          }
           try {
-            const res = await fsPlugin.readFile({
-              path: `${root}/blocos_ativos.json`,
-              directory: externalDir,
-              encoding
-            });
-            if (res && res.data) {
-              const parsed = sanitizeBlocosMap(JSON.parse(res.data));
+            const text = await readElectronTextViaBase64(joinElectronPath(winRoot, 'blocos_ativos.json'));
+            if (text) {
+              const parsed = sanitizeBlocosMap(JSON.parse(text));
               if (Object.keys(parsed).length > 0) {
                 vaultData = parsed;
-                activeCapacitorRepertorioRoot = root;
-                break;
               }
             }
           } catch (e) {}
+        } else {
+          const externalDir = getCapacitorExternalStorageDir();
+          const encoding = getCapacitorUtf8Encoding();
+          const roots = getRepertorioRootCandidates();
+
+          for (const root of roots) {
+            try {
+              const res = await fsPlugin.readFile({
+                path: `${root}/blocos_ativos.json`,
+                directory: externalDir,
+                encoding
+              });
+              if (res && res.data) {
+                const parsed = sanitizeBlocosMap(JSON.parse(res.data));
+                if (Object.keys(parsed).length > 0) {
+                  vaultData = parsed;
+                  activeCapacitorRepertorioRoot = root;
+                  break;
+                }
+              }
+            } catch (e) {}
+          }
         }
 
         const localData = getSavedBlocos();
@@ -2549,8 +2714,40 @@
       }
 
       async function findLatestBackupInfo() {
+        const electronAPI = getElectronAPI();
+        if (electronAPI) {
+          const winRoot = getElectronSavedFolderPath();
+          if (winRoot) {
+            const backupsDir = joinElectronPath(winRoot, '.backups');
+            try {
+              const listing = await electronAPI.readDir(backupsDir);
+              const items = normalizeElectronDirEntries(listing);
+              const backupNames = items
+                .map((f) => typeof f === 'string' ? f : String(f.name || '').trim())
+                .filter((name) => name && /^blocos_backup_.*\.json$/i.test(name))
+                .sort((a, b) => b.localeCompare(a));
+
+              if (backupNames.length > 0) {
+                const latestName = backupNames[0];
+                const text = await readElectronTextViaBase64(joinElectronPath(backupsDir, latestName));
+                const parsed = JSON.parse(text);
+                const blocos = sanitizeBlocosMap(parsed);
+                if (Object.keys(blocos).length > 0) {
+                  return {
+                    source: 'electron',
+                    fileName: latestName,
+                    createdAt: parsed.createdAt || null,
+                    count: backupNames.length,
+                    blocos
+                  };
+                }
+              }
+            } catch (e) {}
+          }
+        }
+
         const fsPlugin = getCapacitorFilesystem();
-        if (fsPlugin) {
+        if (!electronAPI && fsPlugin) {
           const externalDir = getCapacitorExternalStorageDir();
           const encoding = getCapacitorUtf8Encoding();
           for (const root of getRepertorioRootCandidates()) {
@@ -2666,6 +2863,12 @@
       }
 
       function updateReconnectButtonUI() {
+        if (getElectronAPI()) {
+          btnChooseElectronFolder.style.display = 'inline-flex';
+          btnReconnectFolder.style.display = 'none';
+          return;
+        }
+        btnChooseElectronFolder.style.display = 'none';
         if (getCapacitorFilesystem()) {
           btnReconnectFolder.style.display = 'none';
           return;
@@ -2884,8 +3087,10 @@
           category: category || 'Geral',
           source,
           mp3Url: null,
+          mp3Path: null,
           pdfUrl: null,
           pdfFile: null,
+          pdfPath: null,
           pdfRelPath: null,
           pdfUri: null,
           pdfCapacitorDir: null,
@@ -2917,6 +3122,7 @@
           if (entry.mp3Url && entry.mp3Url.startsWith('blob:')) URL.revokeObjectURL(entry.mp3Url);
           const objectUrl = URL.createObjectURL(file);
           entry.mp3Url = objectUrl;
+          entry.mp3Path = null;
           entry.mp3Name = file.name;
           entry.duration = null;
           probeAudioDuration(entry, objectUrl);
@@ -2927,6 +3133,7 @@
           if (entry.pdfUrl && entry.pdfUrl.startsWith('blob:')) URL.revokeObjectURL(entry.pdfUrl);
           entry.pdfUrl = URL.createObjectURL(file);
           entry.pdfFile = file;
+          entry.pdfPath = null;
           entry.pdfRelPath = null;
           entry.pdfUri = null;
           entry.pdfCapacitorDir = null;
@@ -2936,6 +3143,147 @@
         }
 
         return false;
+      }
+
+      function upsertElectronFileIntoLibrary(fileName, fullPath, folderKey, category) {
+        const cleanFileName = String(fileName || '').trim();
+        const ext = getExtension(cleanFileName);
+        if (ext !== 'mp3' && ext !== 'pdf') return false;
+
+        const baseName = getBaseName(cleanFileName);
+        if (!baseName) return false;
+
+        const key = `${normalizePairBaseName(folderKey || '__root__')}::${normalizePairBaseName(baseName)}`;
+        let entry = libraryMap.get(key);
+        if (!entry) {
+          entry = createEmptyLibraryEntry(key, baseName, category, 'folder');
+          libraryMap.set(key, entry);
+        } else {
+          entry.category = category || entry.category;
+          entry.source = 'folder';
+        }
+
+        if (ext === 'mp3') {
+          if (entry.mp3Url && entry.mp3Url.startsWith('blob:')) URL.revokeObjectURL(entry.mp3Url);
+          entry.mp3Url = null;
+          entry.mp3Path = fullPath;
+          entry.mp3Name = cleanFileName;
+          entry.duration = null;
+          return true;
+        }
+
+        if (ext === 'pdf') {
+          if (entry.pdfUrl && entry.pdfUrl.startsWith('blob:')) URL.revokeObjectURL(entry.pdfUrl);
+          entry.pdfUrl = null;
+          entry.pdfFile = null;
+          entry.pdfRelPath = null;
+          entry.pdfUri = null;
+          entry.pdfCapacitorDir = null;
+          entry.pdfPath = fullPath;
+          entry.pdfProbeFailed = false;
+          entry.pdfName = cleanFileName;
+          return true;
+        }
+
+        return false;
+      }
+
+      async function scanElectronDirectoryRecursive(electronAPI, currentPath, relPath, seenPaths) {
+        const rawListing = await electronAPI.readDir(currentPath);
+        const items = normalizeElectronDirEntries(rawListing);
+
+        for (const item of items) {
+          const isStringEntry = typeof item === 'string';
+          const rawName = isStringEntry ? item : item.name;
+          const name = String(rawName || '').trim();
+          if (!name || name.startsWith('.')) continue;
+
+          const childPath = (!isStringEntry && item.path)
+            ? String(item.path)
+            : joinElectronPath(currentPath, name);
+          const normChildPath = normalizeForSearch(childPath);
+          if (seenPaths.has(normChildPath)) continue;
+          seenPaths.add(normChildPath);
+
+          const ext = getExtension(name);
+          let isDir = false;
+          if (!isStringEntry) {
+            if (typeof item.isDirectory === 'boolean') isDir = item.isDirectory;
+            else if (typeof item.isDir === 'boolean') isDir = item.isDir;
+            else if (item.type) isDir = item.type === 'directory';
+            else if (item.kind) isDir = item.kind === 'directory';
+            else isDir = !ext;
+          } else {
+            isDir = !ext;
+          }
+
+          if (isDir) {
+            const nextRel = relPath ? `${relPath}/${name}` : name;
+            await scanElectronDirectoryRecursive(electronAPI, childPath, nextRel, seenPaths);
+          } else {
+            if (ext !== 'mp3' && ext !== 'pdf') continue;
+            upsertElectronFileIntoLibrary(name, childPath, relPath || '__root__', relPath || 'Geral');
+          }
+        }
+      }
+
+      async function loadFromElectronRepertorio(folderPath, silentIfMissing = false) {
+        const electronAPI = getElectronAPI();
+        if (!electronAPI || !folderPath || isScanningFolder) return false;
+        isScanningFolder = true;
+
+        try {
+          showToast('Lendo pasta Repertório no Windows...');
+
+          for (const [k, entry] of Array.from(libraryMap.entries())) {
+            if (entry.source === 'folder') {
+              revokeEntryUrls(entry);
+              libraryMap.delete(k);
+            }
+          }
+
+          const seenPaths = new Set();
+          await scanElectronDirectoryRecursive(electronAPI, folderPath, '', seenPaths);
+
+          await syncBlocosWithVaultOnStartup();
+          rebuildLibraryListAndSync();
+
+          const folderSongs = libraryList.filter((s) => s.source === 'folder');
+          if (folderSongs.length > 0) {
+            showToast(`Repertório atualizado: ${folderSongs.length} música(s)`);
+          } else if (!silentIfMissing) {
+            showToast('Nenhum arquivo .mp3 ou .pdf encontrado nesta pasta');
+          }
+          return true;
+        } catch (err) {
+          if (!silentIfMissing) {
+            showToast('Não foi possível ler a pasta selecionada no Windows.');
+          }
+          return false;
+        } finally {
+          isScanningFolder = false;
+        }
+      }
+
+      async function selectAndLoadElectronFolder() {
+        const electronAPI = getElectronAPI();
+        if (!electronAPI) return false;
+        try {
+          const res = await electronAPI.selectFolder();
+          const selectedPath = typeof res === 'string'
+            ? res.trim()
+            : (res && (res.path || (Array.isArray(res.filePaths) && res.filePaths[0])))
+              ? String(res.path || res.filePaths[0]).trim()
+              : '';
+          if (!selectedPath) return false;
+
+          setElectronSavedFolderPath(selectedPath);
+          updateReconnectButtonUI();
+          return await loadFromElectronRepertorio(selectedPath, false);
+        } catch (err) {
+          showToast('Erro ao escolher a pasta no Windows.');
+          return false;
+        }
       }
 
       function upsertCapacitorFileIntoLibrary(fileName, fullPath, fileUri, folderKey, category, externalDir) {
@@ -3218,6 +3566,15 @@
       }
 
       async function triggerRepertorioFolderSync() {
+        if (getElectronAPI()) {
+          const savedWinPath = getElectronSavedFolderPath();
+          if (savedWinPath) {
+            await loadFromElectronRepertorio(savedWinPath, false);
+          } else {
+            await selectAndLoadElectronFolder();
+          }
+          return;
+        }
         if (getCapacitorFilesystem()) {
           await loadFromCapacitorRepertorio(false);
           return;
@@ -3251,6 +3608,7 @@
         }
       }
 
+      btnChooseElectronFolder.addEventListener('click', selectAndLoadElectronFolder);
       btnReconnectFolder.addEventListener('click', triggerRepertorioFolderSync);
 
       btnSelectFiles.addEventListener('click', () => {
@@ -3905,12 +4263,6 @@
                 </div>
               </div>
               <div class="toolbar-actions" style="flex-shrink:0;">
-                <button class="btn-primary btn-load-bloco" type="button" style="min-height:42px; padding:0 12px; font-size:13px;" title="Limpar fila do palco e carregar apenas este bloco">
-                  Carregar
-                </button>
-                <button class="btn-success btn-append-bloco" type="button" style="min-height:42px; padding:0 12px; font-size:13px;" title="Adicionar músicas deste bloco ao final da fila ativa do palco">
-                  Anexar
-                </button>
                 <button class="btn-secondary btn-toggle-preview" type="button" style="min-height:42px; min-width:44px; padding:0 12px;" title="Ver prévia das músicas">
                   ${isPreviewOpen ? '▲' : '▼'}
                 </button>
@@ -3932,16 +4284,6 @@
             isBlocosEditUnlocked = false;
             rebuildWorkingBlocoItems();
             renderMainScreen();
-          });
-
-          card.querySelector('.btn-load-bloco').addEventListener('click', (e) => {
-            e.stopPropagation();
-            carregarBlocoNaFilaDoPalco(bloco);
-          });
-
-          card.querySelector('.btn-append-bloco').addEventListener('click', (e) => {
-            e.stopPropagation();
-            anexarBlocoNaFilaDoPalco(bloco);
           });
 
           card.querySelector('.btn-toggle-preview').addEventListener('click', (e) => {
@@ -3988,15 +4330,18 @@
 
       function renderMainScreen() {
         const folderSongs = libraryList.filter((s) => s.source === 'folder');
-        const folderPaired = folderSongs.filter((s) => s.mp3Url && hasCifra(s)).length;
+        const folderPaired = folderSongs.filter((s) => (s.mp3Url || s.mp3Path) && hasCifra(s)).length;
         const avulsoSongs = libraryList.filter((s) => s.source === 'avulso');
-        const avulsoPaired = avulsoSongs.filter((s) => s.mp3Url && hasCifra(s)).length;
+        const avulsoPaired = avulsoSongs.filter((s) => (s.mp3Url || s.mp3Path) && hasCifra(s)).length;
 
         avulsosCountLabel.textContent = `(${avulsoSongs.length})`;
         btnClearAvulsos.disabled = avulsoSongs.length === 0;
 
         if (folderSongs.length === 0) {
-          pastaSummary.textContent = 'Nenhuma música carregada da pasta Repertório';
+          const savedWinPath = getElectronAPI() ? getElectronSavedFolderPath() : '';
+          pastaSummary.textContent = savedWinPath
+            ? `Pasta Windows: ${savedWinPath} · Nenhuma música carregada`
+            : 'Nenhuma música carregada da pasta Repertório';
         } else {
           pastaSummary.textContent = `${folderSongs.length} música(s) · ${folderPaired} pareada(s) (MP3 + PDF)`;
         }
@@ -4262,7 +4607,7 @@
       });
 
       // ==========================================================
-      // FILA ATUAL & REPRODUÇÃO NO PALCO (CARREGAR / ANEXAR / SEQUENCIAL / MESCLADO)
+      // FILA ATUAL & REPRODUÇÃO NO PALCO (SEQUENCIAL / MESCLADO)
       // ==========================================================
       function buildPlayItemFromSong(songOrItem) {
         const lib = findInLibrary(songOrItem.key, songOrItem.title);
@@ -4271,8 +4616,10 @@
           key: lib ? lib.key : songOrItem.key,
           title: lib ? lib.title : songOrItem.title,
           mp3Url: lib ? lib.mp3Url : (songOrItem.mp3Url || null),
+          mp3Path: lib ? lib.mp3Path : (songOrItem.mp3Path || null),
           pdfFile: lib ? lib.pdfFile : (songOrItem.pdfFile || null),
           pdfUrl: lib ? lib.pdfUrl : (songOrItem.pdfUrl || null),
+          pdfPath: lib ? lib.pdfPath : (songOrItem.pdfPath || null),
           pdfRelPath: lib ? lib.pdfRelPath : (songOrItem.pdfRelPath || null),
           pdfUri: lib ? lib.pdfUri : (songOrItem.pdfUri || null),
           pdfCapacitorDir: lib ? lib.pdfCapacitorDir : (songOrItem.pdfCapacitorDir || null),
@@ -4359,71 +4706,6 @@
         updateProgressUI();
         renderStageQueueDrawer();
         if (activeScreen === 'main') renderMainScreen();
-      }
-
-      function carregarBlocoNaFilaDoPalco(bloco) {
-        const raw = Array.isArray(bloco && bloco.items) ? bloco.items : [];
-        if (raw.length === 0) {
-          showToast(`O bloco "${bloco.name}" está vazio`);
-          return;
-        }
-
-        clearInterTrackTimer();
-        cancelCountdown();
-        activeNextUpTitle = '';
-        nextUpBanner.classList.remove('visible');
-        audio.pause();
-        audio.removeAttribute('src');
-        audio.load();
-        clearStageViewers();
-        currentStageMode = 'empty';
-
-        filaSequencialBase = raw.map((it) => buildPlayItemFromSong({ key: it.key, title: it.title }));
-        filaAtual = stageQueuePlayMode === 'mesclado'
-          ? deduplicatePlayItems(shuffleArray(filaSequencialBase))
-          : filaSequencialBase.slice();
-        currentIndex = filaAtual.length > 0 ? 0 : -1;
-
-        updatePlayPauseUI(false);
-        updateStageControlsState();
-        updateQueueModeSwitchUI();
-        renderStageQueueDrawer();
-        renderMainScreen();
-        showToast(`Fila carregada: "${bloco.name}" (${filaAtual.length} música(s)). Toque em "🎵 Player" ou "Anexar".`);
-      }
-
-      function anexarBlocoNaFilaDoPalco(bloco) {
-        const raw = Array.isArray(bloco && bloco.items) ? bloco.items : [];
-        if (raw.length === 0) {
-          showToast(`O bloco "${bloco.name}" está vazio`);
-          return;
-        }
-
-        const newItems = raw.map((it) => buildPlayItemFromSong({ key: it.key, title: it.title }));
-        filaSequencialBase = filaSequencialBase.concat(newItems);
-
-        if (filaAtual.length === 0) {
-          filaAtual = stageQueuePlayMode === 'mesclado'
-            ? deduplicatePlayItems(shuffleArray(filaSequencialBase))
-            : filaSequencialBase.slice();
-          currentIndex = filaAtual.length > 0 ? 0 : -1;
-        } else if (stageQueuePlayMode === 'mesclado') {
-          const currentItem = (currentIndex >= 0 && currentIndex < filaAtual.length) ? filaAtual[currentIndex] : null;
-          filaAtual = rebuildMixedQueueKeepingCurrent(filaSequencialBase, currentItem);
-          currentIndex = currentItem ? 0 : (filaAtual.length > 0 ? 0 : -1);
-        } else {
-          filaAtual = filaAtual.concat(newItems);
-        }
-
-        if (currentIndex >= 0 && filaAtual[currentIndex]) {
-          stageTrackName.textContent = `Música ${currentIndex + 1} de ${filaAtual.length} · ${filaAtual[currentIndex].title}`;
-        }
-
-        updateStageControlsState();
-        updateQueueModeSwitchUI();
-        renderStageQueueDrawer();
-        renderMainScreen();
-        showToast(`+${newItems.length} música(s) de "${bloco.name}" anexada(s) à fila (${filaAtual.length} no total)`);
       }
 
       function refreshPlayQueueFromLibrary() {
@@ -4595,12 +4877,13 @@
         const lib = track ? findInLibrary(track.key, track.title) : null;
         const pdfFile = (track && track.pdfFile) || (lib && lib.pdfFile) || null;
         const pdfUrl = (track && track.pdfUrl) || (lib && lib.pdfUrl) || null;
+        const pdfPath = (track && track.pdfPath) || (lib && lib.pdfPath) || null;
         const pdfRelPath = (track && track.pdfRelPath) || (lib && lib.pdfRelPath) || null;
         const pdfUri = (track && track.pdfUri) || (lib && lib.pdfUri) || null;
         const pdfCapacitorDir = (track && track.pdfCapacitorDir) || (lib && lib.pdfCapacitorDir) || null;
         const title = (track && track.title) || 'Sem título';
 
-        if (!pdfFile && !pdfUrl && !pdfRelPath && !pdfUri) {
+        if (!pdfFile && !pdfUrl && !pdfPath && !pdfRelPath && !pdfUri) {
           showStageEmptyMessage(
             title,
             'Nenhum arquivo PDF pareado para esta música. Tocando apenas o áudio MP3.',
@@ -4618,10 +4901,17 @@
           return;
         }
 
-        let currentTriedPath = pdfRelPath || pdfUri || '';
+        let currentTriedPath = pdfPath || pdfRelPath || pdfUri || '';
         try {
           let uint8Array;
-          if (pdfRelPath || pdfUri) {
+          const electronAPI = getElectronAPI();
+          if (electronAPI && pdfPath) {
+            currentTriedPath = pdfPath;
+            const rawBase64 = await electronAPI.readFileBase64(pdfPath);
+            uint8Array = await decodeBase64PayloadToUint8Array(rawBase64);
+            if (track) track.pdfProbeFailed = false;
+            if (lib) lib.pdfProbeFailed = false;
+          } else if (pdfRelPath || pdfUri) {
             const readRes = await readCapacitorPdfGuaranteed(pdfRelPath, pdfUri, pdfCapacitorDir);
             uint8Array = readRes.bytes;
             currentTriedPath = readRes.resolvedPath;
@@ -4699,25 +4989,45 @@
 
       function iniciarTransicaoComDelay(songTitle, seconds) {
         cancelCountdown();
-        if (!audio.src) {
+        const currentItem = (currentIndex >= 0 && currentIndex < filaAtual.length) ? filaAtual[currentIndex] : null;
+        const hasPendingElectronAudio = Boolean(currentItem && currentItem.mp3Path && getElectronAPI());
+        if (!audio.src && !hasPendingElectronAudio) {
           updatePlayPauseUI(false);
           return;
         }
 
+        const playAfterCountdown = () => {
+          if (audio.src) {
+            executeSafeAudioPlay();
+          } else if (hasPendingElectronAudio && currentItem) {
+            const myAudioToken = audioLoadToken;
+            ensureElectronMp3Url(currentItem).then((url) => {
+              if (myAudioToken === audioLoadToken && url) {
+                audio.src = url;
+                audio.load();
+                executeSafeAudioPlay();
+                updateStageControlsState();
+              }
+            }).catch(() => updatePlayPauseUI(false));
+          }
+        };
+
         if (seconds > 0) {
-          try {
-            audio.muted = true;
-            const unlockPromise = audio.play();
-            if (unlockPromise !== undefined) {
-              unlockPromise.then(() => {
-                if (countdownTimer) {
-                  audio.pause();
-                  audio.currentTime = 0;
-                  audio.muted = false;
-                }
-              }).catch(() => { audio.muted = false; });
-            }
-          } catch (e) { audio.muted = false; }
+          if (audio.src) {
+            try {
+              audio.muted = true;
+              const unlockPromise = audio.play();
+              if (unlockPromise !== undefined) {
+                unlockPromise.then(() => {
+                  if (countdownTimer) {
+                    audio.pause();
+                    audio.currentTime = 0;
+                    audio.muted = false;
+                  }
+                }).catch(() => { audio.muted = false; });
+              }
+            } catch (e) { audio.muted = false; }
+          }
 
           let remaining = seconds;
           countdownSongTitle.textContent = songTitle;
@@ -4730,17 +5040,27 @@
               countdownNumber.textContent = String(remaining);
             } else {
               cancelCountdown();
-              executeSafeAudioPlay();
+              playAfterCountdown();
             }
           }, 1000);
         } else {
-          executeSafeAudioPlay();
+          playAfterCountdown();
+        }
+      }
+
+      function preloadNextElectronTrackIfNeeded(nextIdx) {
+        if (!getElectronAPI() || nextIdx < 0 || nextIdx >= filaAtual.length) return;
+        const nextItem = filaAtual[nextIdx];
+        if (nextItem && !nextItem.mp3Url && nextItem.mp3Path) {
+          ensureElectronMp3Url(nextItem).catch(() => {});
         }
       }
 
       function tocarMusicaDaFila(index, autoPlay = true) {
         clearInterTrackTimer();
         cancelCountdown();
+        audioLoadToken++;
+        const myAudioToken = audioLoadToken;
         activeNextUpTitle = '';
         nextUpBanner.classList.remove('visible');
         resetPdfScrollToTopLeft();
@@ -4764,8 +5084,10 @@
           item.key = lib.key;
           item.title = lib.title;
           item.mp3Url = lib.mp3Url;
+          item.mp3Path = lib.mp3Path;
           item.pdfFile = lib.pdfFile;
           item.pdfUrl = lib.pdfUrl;
+          item.pdfPath = lib.pdfPath;
           item.pdfRelPath = lib.pdfRelPath;
           item.pdfUri = lib.pdfUri;
           item.pdfCapacitorDir = lib.pdfCapacitorDir;
@@ -4784,6 +5106,27 @@
           if (autoPlay) {
             executeSafeAudioPlay();
           }
+          preloadNextElectronTrackIfNeeded(currentIndex + 1);
+        } else if (item.mp3Path && getElectronAPI()) {
+          noAudioBadge.style.display = 'none';
+          audio.removeAttribute('src');
+          audio.load();
+          ensureElectronMp3Url(item).then((loadedUrl) => {
+            if (myAudioToken !== audioLoadToken || !loadedUrl) return;
+            audio.src = loadedUrl;
+            audio.load();
+            if (autoPlay) {
+              executeSafeAudioPlay();
+            }
+            updateStageControlsState();
+            preloadNextElectronTrackIfNeeded(currentIndex + 1);
+          }).catch(() => {
+            if (myAudioToken !== audioLoadToken) return;
+            noAudioBadge.style.display = 'inline';
+            updatePlayPauseUI(false);
+            updateStageControlsState();
+            showToast(`Erro ao carregar áudio MP3: ${nome}`);
+          });
         } else {
           noAudioBadge.style.display = 'inline';
           audio.removeAttribute('src');
@@ -4795,7 +5138,7 @@
         timeTotal.textContent = '00:00';
         bottomProgressFill.style.width = '0%';
         bottomProgressPointer.style.left = '0%';
-        updatePlayPauseUI(Boolean(autoPlay && item.mp3Url));
+        updatePlayPauseUI(Boolean(autoPlay && (item.mp3Url || item.mp3Path)));
         updateStageControlsState();
         renderStageQueueDrawer();
 
@@ -4806,7 +5149,7 @@
       function updateStageControlsState() {
         const hasQueue = filaAtual.length > 0 && currentIndex >= 0;
         const item = hasQueue ? filaAtual[currentIndex] : null;
-        const hasAudio = Boolean(item && item.mp3Url);
+        const hasAudio = Boolean(item && (item.mp3Url || item.mp3Path));
 
         btnStageNext.disabled = !hasQueue || currentIndex >= filaAtual.length - 1;
         btnStageRestart.disabled = !hasAudio;
@@ -4876,7 +5219,21 @@
           cancelCountdown();
           return;
         }
-        if (!audio.src) return;
+        if (!audio.src) {
+          const item = (currentIndex >= 0 && currentIndex < filaAtual.length) ? filaAtual[currentIndex] : null;
+          if (item && item.mp3Path && getElectronAPI()) {
+            const myAudioToken = audioLoadToken;
+            ensureElectronMp3Url(item).then((url) => {
+              if (myAudioToken === audioLoadToken && url) {
+                audio.src = url;
+                audio.load();
+                executeSafeAudioPlay();
+                updateStageControlsState();
+              }
+            }).catch(() => updatePlayPauseUI(false));
+          }
+          return;
+        }
 
         if (audio.paused) {
           executeSafeAudioPlay();
@@ -5351,7 +5708,15 @@
         updateQueueModeSwitchUI();
         registerOfflineSupport();
 
-        if (getCapacitorFilesystem()) {
+        if (getElectronAPI()) {
+          updateReconnectButtonUI();
+          const savedWinPath = getElectronSavedFolderPath();
+          if (savedWinPath) {
+            await loadFromElectronRepertorio(savedWinPath, true);
+          } else {
+            await refreshBackupStatusUI();
+          }
+        } else if (getCapacitorFilesystem()) {
           updateReconnectButtonUI();
           await loadFromCapacitorRepertorio(true);
         } else {
